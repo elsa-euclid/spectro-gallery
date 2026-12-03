@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectroscopic Gallery</title>
+<meta name="description" content="Explore Euclid images and NISP slitless spectra of selected galaxies.">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --panel-bg: #05060a;
+    --border: #2a2f3a;
+    --text: #e8eaf0;
+    --muted: #9aa3b2;
+    --accent: #6ea8fe;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel-bg);
+  }
+  header .logo { flex: 0 0 auto; display: flex; align-items: center; }
+  header .logo img { height: 34px; width: auto; display: block; }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: 0.02em; white-space: nowrap; }
+  header .hint { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  header button { white-space: nowrap; }
+  header .slider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  header .slider input[type="range"] { width: 100px; accent-color: var(--accent); }
+  header .spacer { flex: 1; }
+  @media (max-width: 1450px) { header .hint { display: none; } }
+  @media (max-width: 720px) {
+    header .spacer { flex-basis: 100%; height: 0; }
+  }
+  header .zoom {
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    color: var(--accent);
+    min-width: 60px;
+    text-align: right;
+  }
+  button {
+    background: #1a1f29;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible, a:focus-visible, input:focus-visible, #aladin:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  /* Funding acknowledgement + link to credits / privacy / accessibility */
+  #funding {
+    position: absolute; left: 8px; bottom: 8px; z-index: 21;
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(5, 6, 10, 0.78); border: 1px solid var(--border); border-radius: 5px;
+    padding: 4px 9px 4px 5px; font-size: 11px; line-height: 1.3; color: var(--text);
+  }
+  #funding svg { display: block; flex: 0 0 auto; }
+  #funding a { color: var(--muted); }
+  #funding a:hover { color: var(--text); }
+  button.active { border-color: var(--accent); color: var(--accent); }
+  .stage { flex: 1 1 auto; position: relative; min-height: 0; background: var(--panel-bg); }
+  #aladin { position: absolute; inset: 0; }
+  /* Spectral images live in a second, synchronised Aladin view stacked on top,
+     so they can be shifted along the dispersion relative to the direct image.
+     It never takes mouse/touch input; the direct view below handles it. */
+  #aladinSpec { position: absolute; inset: 0; }
+  #aladinSpec, #aladinSpec * { pointer-events: none !important; }
+  .stage.ruler-hover, .stage.ruler-hover * { cursor: grab !important; }
+  .stage.ruler-drag, .stage.ruler-drag * { cursor: grabbing !important; }
+  .tag {
+    position: absolute;
+    z-index: 20;
+    background: rgba(5, 6, 10, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 3px 9px;
+    pointer-events: none;
+  }
+  #coords {
+    bottom: 8px; right: 8px; display: none; text-align: right; white-space: pre;
+    font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  #coords .deg { color: var(--muted); }
+  /* Click-to-copy coordinate popup */
+  #pick {
+    position: absolute; z-index: 25; display: none;
+    transform: translate(-50%, calc(-100% - 12px));
+    background: rgba(13, 15, 20, 0.95);
+    border: 1px solid var(--accent);
+    border-radius: 7px;
+    padding: 7px 8px 7px 10px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+    white-space: nowrap;
+  }
+  #pick::after {             /* pointer to the clicked spot */
+    content: ""; position: absolute; left: 50%; bottom: -6px;
+    width: 10px; height: 10px; margin-left: -5px;
+    background: inherit; border: solid var(--accent); border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+  }
+  #pick .row { display: flex; align-items: center; gap: 8px; }
+  #pick input {
+    width: 21ch; background: transparent; border: 0; outline: 0; padding: 0;
+    color: var(--text); font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  #pick button { padding: 3px 9px; font-size: 12px; }
+  #pick a.btn {
+    display: inline-block; padding: 3px 9px; font-size: 12px; line-height: 1.5;
+    color: var(--text); text-decoration: none; background: #1a1f29;
+    border: 1px solid var(--border); border-radius: 6px;
+  }
+  #pick a.btn:hover { border-color: var(--accent); }
+  #pick .x { padding: 3px 7px; color: var(--muted); }
+  #pick .note { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  #pickDot {
+    position: absolute; z-index: 24; display: none; pointer-events: none;
+    width: 11px; height: 11px; margin: -6px 0 0 -6px;
+    border: 2px solid var(--accent); border-radius: 50%;
+  }
+  /* Explicit size: Safari doesn't stretch a positioned <canvas> to inset:0. */
+  #scale { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; }
+  #coords .lam { color: #ffd27a; }
+  #coords .bad { color: #ff8f8f; }
+  #pick .lam { color: #ffd27a; }
+  #pick .bad { color: #ff8f8f; }
+  /* Target menu */
+  .tsel { position: relative; }
+  #targetBtn { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; max-width: 260px; }
+  #targetBtn img, .tmenu img {
+    display: block; border-radius: 4px; background: #000; object-fit: cover; flex: 0 0 auto;
+  }
+  #targetBtn img { width: 26px; height: 26px; }
+  #targetBtn .tname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  #targetBtn .caret { color: var(--muted); font-size: 10px; }
+  .tmenu {
+    position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; display: none;
+    min-width: 300px; max-height: 70vh; overflow-y: auto;
+    background: rgba(13, 15, 20, 0.97); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55); padding: 4px;
+  }
+  .tmenu.open { display: block; }
+  .tmenu .titem {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 6px;
+  }
+  .tmenu .titem:hover, .tmenu .titem:focus { background: #1a1f29; border-color: var(--border); outline: none; }
+  .tmenu .titem.current { border-color: var(--accent); }
+  .tmenu img { width: 56px; height: 56px; }
+  .tmenu .tinfo { display: flex; flex-direction: column; line-height: 1.35; }
+  .tmenu .tinfo b { font-size: 13px; }
+  .tmenu .tinfo span { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tmenu .tinfo .lam { color: #ffd27a; }
+  .tmenu .empty { padding: 10px; color: var(--muted); font-size: 12px; }
+  .tmenu form.goto {
+    display: grid; grid-template-columns: 1fr 1fr 78px auto; gap: 6px; align-items: end;
+    padding: 8px 6px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border);
+  }
+  .tmenu form.goto .ttl { grid-column: 1 / -1; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .tmenu form.goto label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
+  .tmenu form.goto input {
+    width: 100%; min-width: 0; background: #0b0d12; color: var(--text);
+    border: 1px solid var(--border); border-radius: 5px; padding: 5px 6px;
+    font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .tmenu form.goto input:focus { border-color: var(--accent); outline: none; }
+  .tmenu form.goto input[aria-invalid="true"] { border-color: #ff8f8f; }
+  .tmenu form.goto button { padding: 5px 12px; }
+  .tmenu form.goto .err { grid-column: 1 / -1; font-size: 11px; color: #ff8f8f; min-height: 0; }
+  .tmenu form.goto .err:empty { display: none; }
+  .tmenu { min-width: 340px; }
+  /* Overlays menu (ruler, cross-hair) */
+  .omenu { position: absolute; top: calc(100% + 6px); right: 0; left: auto; min-width: 220px; }
+  .omenu label {
+    display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 6px;
+    font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .omenu label:hover { background: #1a1f29; }
+  .omenu input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+  #lockBtn.active { background: #2a2414; border-color: #ffd27a; color: #ffd27a; }
+  #lockBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+  /* Flashed when the user tries to pan while the target is locked. */
+  @keyframes lockFlash {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 210, 122, 0); background: #2a2414; }
+    50%      { box-shadow: 0 0 0 5px rgba(255, 210, 122, 0.55); background: #5a4718; }
+  }
+  #lockBtn.flash { animation: lockFlash 0.45s ease-in-out 3; }
+  #msg {
+    position: absolute; inset: 0; z-index: 30; display: none;
+    align-items: center; justify-content: center; text-align: center;
+    padding: 24px; color: var(--muted); font-size: 14px; line-height: 1.6;
+  }
+  #msg code { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="https://elsa-euclid.github.io/" target="_blank" rel="noopener noreferrer" title="ELSA — elsa-euclid.github.io">
+    <img src="Elsa-BW-Transparent-reverse.png" alt="ELSA project website">
+  </a>
+  <h1>Spectroscopic Gallery</h1>
+  <div class="tsel">
+    <button id="targetBtn" aria-haspopup="listbox" aria-expanded="false" title="Choose a target">
+      <img id="targetThumb" alt="" hidden>
+      <span class="tname" id="targetName">Targets</span>
+      <span class="caret">▼</span>
+    </button>
+    <div class="tmenu" id="targetMenu" role="dialog" aria-label="Targets"></div>
+  </div>
+  <button id="lockBtn" title="Lock the target: uses the clicked point if the coordinate box is open, otherwise the centre of the view. While locked you can only zoom about the target, and the cursor position is converted to wavelength.">Lock target</button>
+  <span class="hint" id="hint">Scroll or pinch to zoom · drag to pan · click for coordinates</span>
+  <span class="spacer"></span>
+  <span class="slider" title="Blend between the direct image and the dispersed (rainbow) image">
+    <span>Image</span>
+    <input type="range" id="alpha" min="0" max="100" value="60" aria-label="Blend between image (0) and spectra (100)">
+    <span>Spectra</span>
+  </span>
+  <span class="zoom" id="zoomReadout">1.0&times;</span>
+  <button id="continuumBtn" title="Auto follows zoom · On shows the raw spectra · Off shows the continuum-subtracted image">Rainbows: Auto</button>
+  <div class="tsel">
+    <button id="overlaysBtn" aria-haspopup="true" aria-expanded="false" title="Show or hide the overlays">Overlays <span class="caret" style="color:var(--muted);font-size:10px">▼</span></button>
+    <div class="tmenu omenu" id="overlaysMenu">
+      <label><input type="checkbox" id="optRuler" checked> Wavelength ruler</label>
+      <label><input type="checkbox" id="optCross" checked> Target cross-hair</label>
+      <label><input type="checkbox" id="optScale" checked> Angular scale</label>
+    </div>
+  </div>
+</header>
+<div class="stage">
+  <div id="aladin" tabindex="0" role="application" aria-label="Sky viewer. Keys: plus and minus to zoom, arrows to pan when unlocked, square brackets to shift the wavelength, L to lock or unlock the target." aria-describedby="live"></div>
+  <div id="aladinSpec"></div>
+  <div id="funding">
+    <svg width="27" height="18" viewBox="0 0 810 540" role="img" aria-label="Flag of the European Union"><rect width="810" height="540" fill="#003399"/><g fill="#FFCC00"><polygon points="405.0,60.0 411.7,80.7 433.5,80.7 415.9,93.5 422.6,114.3 405.0,101.5 387.4,114.3 394.1,93.5 376.5,80.7 398.3,80.7"/><polygon points="495.0,84.1 501.7,104.8 523.5,104.8 505.9,117.7 512.6,138.4 495.0,125.6 477.4,138.4 484.1,117.7 466.5,104.8 488.3,104.8"/><polygon points="560.9,150.0 567.6,170.7 589.4,170.7 571.8,183.5 578.5,204.3 560.9,191.5 543.3,204.3 550.0,183.5 532.4,170.7 554.1,170.7"/><polygon points="585.0,240.0 591.7,260.7 613.5,260.7 595.9,273.5 602.6,294.3 585.0,281.5 567.4,294.3 574.1,273.5 556.5,260.7 578.3,260.7"/><polygon points="560.9,330.0 567.6,350.7 589.4,350.7 571.8,363.5 578.5,384.3 560.9,371.5 543.3,384.3 550.0,363.5 532.4,350.7 554.1,350.7"/><polygon points="495.0,395.9 501.7,416.6 523.5,416.6 505.9,429.4 512.6,450.2 495.0,437.3 477.4,450.2 484.1,429.4 466.5,416.6 488.3,416.6"/><polygon points="405.0,420.0 411.7,440.7 433.5,440.7 415.9,453.5 422.6,474.3 405.0,461.5 387.4,474.3 394.1,453.5 376.5,440.7 398.3,440.7"/><polygon points="315.0,395.9 321.7,416.6 343.5,416.6 325.9,429.4 332.6,450.2 315.0,437.3 297.4,450.2 304.1,429.4 286.5,416.6 308.3,416.6"/><polygon points="249.1,330.0 255.9,350.7 277.6,350.7 260.0,363.5 266.7,384.3 249.1,371.5 231.5,384.3 238.2,363.5 220.6,350.7 242.4,350.7"/><polygon points="225.0,240.0 231.7,260.7 253.5,260.7 235.9,273.5 242.6,294.3 225.0,281.5 207.4,294.3 214.1,273.5 196.5,260.7 218.3,260.7"/><polygon points="249.1,150.0 255.9,170.7 277.6,170.7 260.0,183.5 266.7,204.3 249.1,191.5 231.5,204.3 238.2,183.5 220.6,170.7 242.4,170.7"/><polygon points="315.0,84.1 321.7,104.8 343.5,104.8 325.9,117.7 332.6,138.4 315.0,125.6 297.4,138.4 304.1,117.7 286.5,104.8 308.3,104.8"/></g></svg>
+    <span>Funded by the European Union<br><a href="credits.html">Credits · Privacy · Accessibility</a></span>
+  </div>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <canvas id="scale"></canvas>
+  <span class="tag" id="coords"></span>
+  <span id="pickDot"></span>
+  <div id="pick" role="dialog" aria-label="Sky coordinates">
+    <div class="row">
+      <input id="pickText" readonly aria-label="RA, Dec in decimal degrees">
+      <button id="pickCopy" title="Copy to clipboard">Copy</button>
+      <button id="pickTarget" title="Lock this point as the target and centre the view on it">Set target</button>
+      <a id="pickEsasky" class="btn" target="_blank" rel="noopener noreferrer" title="Open these coordinates in ESASky (new tab)">ESASky ↗</a>
+      <button id="pickClose" class="x" title="Close (Esc)" aria-label="Close">&times;</button>
+    </div>
+    <div class="note">RA, Dec (degrees)</div>
+    <div class="note" id="pickLam"></div>
+  </div>
+  <div id="msg"></div>
+</div>
+
+<!-- Aladin Lite v3.9.3 (CDS, LGPL-3.0), bundled so the page doesn't depend on the CDS server. -->
+<script src="lib/aladin-3.9.3.js" charset="utf-8"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ---- Configuration ------------------------------------------------------
+  // HiPS root: a folder containing one sub-folder per product (each with its
+  // own "properties" file and Norder*/ tiles). Override with ?hips=<url>.
+  var params = new URLSearchParams(location.search);
+  var HIPS_ROOT = params.get("hips") || "hips/";
+
+  var CONFIG = {
+    ra: 150.093821,
+    dec: 2.503956,
+    fov: 0.7,               // degrees: the whole field (zoom 1x)
+    // Deepest zoom is set from the tiles' own "properties" file (hips_order,
+    // hips_tile_width), so deeper tile sets (order 11, 12, ...) work as they
+    // are added. This is the fallback if properties can't be read.
+    minFov: 0.0286,         // degrees, matching order 10 with 512-px tiles
+    minFovOrder: 10
+  };
+  // Wavelength solution: two points (dRA, dDec in degrees relative to the
+  // target's direct-image position, wavelength in Angstrom) define a linear
+  // trace; wavelength_range_A gives the valid range.
+  var WAVE_URL = "data/wavelength_model.json";
+  var TARGETS_URL = "data/targets.json";
+  var THUMBS_DIR = "data/thumbs/";   // default thumbnail: THUMBS_DIR + slug(name) + ".jpg"
+  // Rest-frame (vacuum) wavelengths in Angstrom for the "line" field of targets.json.
+  var REST_LINES = {
+    Halpha:   { label: "Hα",        A: 6564.61 },
+    Hbeta:    { label: "Hβ",        A: 4862.68 },
+    Hgamma:   { label: "Hγ",        A: 4341.68 },
+    OIII5007: { label: "[O III] 5007", A: 5008.24 },
+    OIII4959: { label: "[O III] 4959", A: 4960.30 },
+    OII3727:  { label: "[O II] 3727",  A: 3728.48 },
+    NII6584:  { label: "[N II] 6584",  A: 6585.27 },
+    SII6716:  { label: "[S II] 6716",  A: 6718.29 },
+    SII6731:  { label: "[S II] 6731",  A: 6732.67 },
+    HeI10830: { label: "He I 10830",   A: 10833.3 },
+    PaBeta:   { label: "Paβ",       A: 12821.6 },
+    PaGamma:  { label: "Paγ",       A: 10941.1 }
+  };
+  var CENTRAL_LAMBDA = 11494.6146;   // Angstrom, at the target position
+  // Display names for the grism code in wavelength_model.json ("BGS000+0" -> NISP blue grism).
+  var GRISM_NAMES = { BGS: "NISP blue grism", RGS: "NISP red grism" };
+  var RULER_OFFSET_ARCSEC = 12;      // wavelength ruler sits this far from the trace on the sky
+  var CROSSHAIR_DIAMETER_ARCSEC = 15; // target cross-hair circle diameter on the sky
+  var PRODUCTS = {
+    direct:  { dir: "direct_rgb",       title: "Euclid direct image (VIS+NISP, azulero RGB)" },
+    spec:    { dir: "spectral",         title: "Euclid NISP slitless spectral composite" },
+    contsub: { dir: "spectral_contsub", title: "Euclid NISP slitless spectral composite, continuum subtracted" }
+  };
+
+  // Rainbows -> continuum-subtracted crossfade in "Auto" mode, in zoom factor
+  // Z = CONFIG.fov / current fov.
+  var T_LO = 12, T_HI = 20;
+
+  // ---- Helpers ------------------------------------------------------------
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function smoothstep(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+  function pad(n, w, dp) {
+    var s = dp ? n.toFixed(dp) : String(Math.floor(n));
+    var intLen = s.indexOf(".") < 0 ? s.length : s.indexOf(".");
+    while (intLen < w) { s = "0" + s; intLen++; }
+    return s;
+  }
+  function sexa(v, hours) {
+    var sign = v < 0 ? "-" : (hours ? "" : "+");
+    v = Math.abs(hours ? v / 15 : v);
+    var dp = hours ? 2 : 1, scale = Math.pow(10, dp);
+    var tot = Math.round(v * 3600 * scale) / scale;
+    var d = Math.floor(tot / 3600), m = Math.floor((tot - d * 3600) / 60), s = tot - d * 3600 - m * 60;
+    return sign + pad(d, 2) + ":" + pad(m, 2) + ":" + pad(s, 2, dp);
+  }
+  // Wavelengths are handled in Angstrom (as in the model) and shown in nm.
+  function nm(lamA, dp) { return (lamA / 10).toFixed(dp); }
+  function nmLabel(lamA) { return String(Math.round(lamA) / 10); }   // 1100, 1102.5, ...
+  function showMsg(html) {
+    var m = document.getElementById("msg");
+    m.innerHTML = html;
+    m.style.display = "flex";
+  }
+
+  if (location.protocol === "file:") {
+    showMsg("This viewer loads HiPS tiles, which browsers block on pages opened from disk.<br>" +
+            "Serve this folder instead, e.g. <code>python3 -m http.server</code> in the repository folder,<br>" +
+            "then open <code>http://localhost:8000/</code>.");
+    return;
+  }
+  if (typeof A === "undefined") {
+    showMsg("Could not load Aladin Lite (<code>lib/aladin-3.9.3.js</code>).");
+    return;
+  }
+
+  var root = new URL(HIPS_ROOT.replace(/\/?$/, "/"), location.href).href;
+
+  A.init.then(function () {
+    var aladin = A.aladin("#aladin", {
+      survey: root + PRODUCTS.direct.dir,   // base layer (avoids loading Aladin's default survey)
+      target: CONFIG.ra + " " + CONFIG.dec,
+      fov: CONFIG.fov,
+      projection: "TAN",
+      cooFrame: "ICRSd",
+      showReticle: false,
+      showZoomControl: false,
+      showFullscreenControl: false,
+      showLayersControl: false,
+      showGotoControl: false,
+      showSimbadPointerControl: false,
+      showCooGridControl: false,
+      showSettingsControl: false,
+      showShareControl: false,
+      showProjectionControl: false,
+      showFrame: false,
+      showCooLocation: false,
+      showFov: false,
+      showStatusBar: false,
+      showContextMenu: false,
+      inertia: false,
+      log: false,                 // no usage logging to CDS (privacy)
+      backgroundColor: "rgb(5,6,10)"
+    });
+    aladin.setFoVRange(CONFIG.minFov, CONFIG.fov);
+    var fovMin = CONFIG.minFov;   // updated from the tiles' properties below
+
+    // Allow zooming down to the deepest order present in the direct-image tiles.
+    fetch(root + PRODUCTS.direct.dir + "/properties").then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) {
+        var order = +((t.match(/^\s*hips_order\s*=\s*(\d+)/m) || [])[1]);
+        var width = +((t.match(/^\s*hips_tile_width\s*=\s*(\d+)/m) || [])[1]) || 512;
+        if (!order) return;
+        var minFov = CONFIG.minFov * Math.pow(2, CONFIG.minFovOrder - order) * (512 / width);
+        aladin.setFoVRange(minFov, CONFIG.fov);
+        fovMin = minFov;
+      }).catch(function () {});
+
+    function make(key) {
+      var p = PRODUCTS[key];
+      var opts = { name: p.title, imgFormat: "png" };   // max order read from properties
+      var url = root + p.dir;
+      return A.imageHiPS ? A.imageHiPS(url, opts) : aladin.newImageSurvey(url, opts);
+    }
+
+    // Spectral view (stacked above the direct view): continuum-subtracted as
+    // its base, raw spectra on top. Its overall opacity is the blend slider.
+    var specDiv = document.getElementById("aladinSpec");
+    var aladinSpec = A.aladin("#aladinSpec", {
+      survey: root + PRODUCTS.contsub.dir,
+      target: CONFIG.ra + " " + CONFIG.dec,
+      fov: CONFIG.fov,
+      projection: "TAN",
+      cooFrame: "ICRSd",
+      showReticle: false, showZoomControl: false, showFullscreenControl: false,
+      showLayersControl: false, showGotoControl: false, showSimbadPointerControl: false,
+      showCooGridControl: false, showSettingsControl: false, showShareControl: false,
+      showProjectionControl: false, showFrame: false, showCooLocation: false,
+      showFov: false, showStatusBar: false, showContextMenu: false,
+      log: false,                 // no usage logging to CDS (privacy)
+      backgroundColor: "rgb(5,6,10)"
+    });
+    aladinSpec.setFoVRange(1e-5, 180);           // follows the direct view; never clamps itself
+    var spec = make("spec");
+    aladinSpec.setOverlayImageLayer(spec, "spec");
+
+    // Spectral shift along the dispersion, in Angstrom: the spectral images
+    // (and the ruler) are moved by this many Angstrom's worth of distance in
+    // the direction of increasing wavelength. Set by dragging the ruler.
+    var shiftA = 0;
+    function shiftSky() {
+      if (!WAVE || !shiftA) return [0, 0];
+      var k = shiftA / (WAVE.l1 - WAVE.l0);
+      return [k * WAVE.d[0], k * WAVE.d[1]];
+    }
+    // Keep the spectral view on the direct view, offset by the shift.
+    function syncSpec() {
+      var c = aladin.getRaDec(), sh = shiftSky();
+      aladinSpec.setFoV(aladin.getFov()[0]);
+      aladinSpec.gotoRaDec(c[0] - sh[0], c[1] - sh[1]);
+      scheduleUrl();
+    }
+
+    // ---- State ----------------------------------------------------------
+    var alphaInput = document.getElementById("alpha");
+    var continuumMode = "auto";
+    var uiT = 0;              // rendered rainbow blend: 0 = raw spectra, 1 = continuum-subtracted
+    var animId = 0;
+
+    function zoomFactor() { return CONFIG.fov / aladin.getFov()[0]; }
+    function goal() {
+      if (continuumMode === "on") return 0;
+      if (continuumMode === "off") return 1;
+      return smoothstep((zoomFactor() - T_LO) / (T_HI - T_LO));
+    }
+
+    function apply() {
+      var a = (+alphaInput.value) / 100, t = uiT;
+      // direct*(1-a) + a*[spec*(1-t) + contsub*t]: the spectral view shows
+      // spec over contsub, and the whole view is faded in by a.
+      spec.setOpacity(1 - t);
+      specDiv.style.opacity = a;
+      specDiv.style.visibility = a < 0.002 ? "hidden" : "visible";
+
+      var Z = zoomFactor();
+      document.getElementById("zoomReadout").textContent = Z.toFixed(1) + "×";
+    }
+
+    // Ease the rainbow blend toward its goal (manual mode switches), or track
+    // the zoom exactly in Auto mode once caught up.
+    function step() {
+      animId = 0;
+      var g = goal();
+      if (continuumMode === "auto" && Math.abs(g - uiT) < 0.02) uiT = g;
+      else uiT += (g - uiT) * 0.2;
+      if (Math.abs(g - uiT) < 0.0005) uiT = g;
+      apply();
+      if (uiT !== g) animId = requestAnimationFrame(step);
+    }
+    function kick() { if (!animId) animId = requestAnimationFrame(step); }
+
+    // Aladin keeps one handler per event, so each event gets a single
+    // function that does everything (see placePick below).
+    aladin.on("zoomChanged", function () { syncSpec(); kick(); placePick(); drawScale(); });
+    alphaInput.addEventListener("input", function () { apply(); drawScale(); scheduleUrl(); });
+
+    // Overlays menu: wavelength ruler and target cross-hair (URL: ruler=0, cross=0).
+    var showRuler = params.get("ruler") !== "0";
+    var showCross = params.get("cross") !== "0";
+    var showScaleBar = params.get("scalebar") !== "0";
+    var overlaysBtn = document.getElementById("overlaysBtn");
+    var overlaysMenu = document.getElementById("overlaysMenu");
+    var optRuler = document.getElementById("optRuler"), optCross = document.getElementById("optCross");
+    var optScale = document.getElementById("optScale");
+    optRuler.checked = showRuler; optCross.checked = showCross; optScale.checked = showScaleBar;
+    function allOverlaysOn() { return showRuler && showCross && showScaleBar; }
+    function overlaysChanged() {
+      showRuler = optRuler.checked; showCross = optCross.checked; showScaleBar = optScale.checked;
+      overlaysBtn.classList.toggle("active", !allOverlaysOn());   // highlight when something is hidden
+      drawScale(); scheduleUrl();
+    }
+    optRuler.addEventListener("change", overlaysChanged);
+    optCross.addEventListener("change", overlaysChanged);
+    optScale.addEventListener("change", overlaysChanged);
+    overlaysBtn.classList.toggle("active", !allOverlaysOn());
+    overlaysBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var open = !overlaysMenu.classList.contains("open");
+      overlaysMenu.classList.toggle("open", open);
+      overlaysBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("click", function (e) {
+      if (!overlaysMenu.contains(e.target) && !overlaysBtn.contains(e.target)) {
+        overlaysMenu.classList.remove("open"); overlaysBtn.setAttribute("aria-expanded", "false");
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") { overlaysMenu.classList.remove("open"); overlaysBtn.setAttribute("aria-expanded", "false"); }
+    });
+
+    var continuumBtn = document.getElementById("continuumBtn");
+    var ORDER = ["auto", "on", "off"];
+    var LABEL = { auto: "Rainbows: Auto", on: "Rainbow emission: On", off: "Rainbow emission: Off" };
+    continuumBtn.addEventListener("click", function () {
+      continuumMode = ORDER[(ORDER.indexOf(continuumMode) + 1) % 3];
+      continuumBtn.textContent = LABEL[continuumMode];
+      continuumBtn.classList.toggle("active", continuumMode !== "auto");
+      kick();
+    });
+
+
+
+    // ---- Cursor sky coordinates ---------------------------------------
+    var coordsEl = document.getElementById("coords");
+    var hoverLam = null;   // wavelength under the cursor while locked (for the scale marker)
+    aladin.on("mouseMove", function (pos) {
+      if (!pos || !isFinite(pos.ra) || !isFinite(pos.dec)) { coordsEl.style.display = "none"; return; }
+      // While locked, RA/Dec show the (fixed) target; only the wavelength follows the cursor.
+      var ra = locked ? target[0] : pos.ra, dec = locked ? target[1] : pos.dec;
+      var html = (locked ? '<span class="deg">Target </span>' : "") +
+        "RA " + sexa(ra, true) + "  Dec " + sexa(dec, false);
+      hoverLam = null;
+      if (WAVE) {
+        var w = lambdaAt(pos.ra, pos.dec);
+        if (w.inRange) {
+          hoverLam = w.lam;
+          html += '\n<span class="lam">λ ' + nm(w.lam, 0) + " nm</span>" +
+                  '<span class="deg">  ⊥ ' + w.perp.toFixed(1) + "″</span>";
+        } else {
+          html += '\n<span class="bad">λ out of range</span>' +
+                  '<span class="deg"> (' + nm(WAVE.lmin, 0) + "–" + nm(WAVE.lmax, 0) + " nm)</span>";
+        }
+      }
+      coordsEl.innerHTML = html;
+      coordsEl.style.display = "block";
+      drawScale();
+    });
+    document.getElementById("aladin").addEventListener("mouseleave", function () {
+      coordsEl.style.display = "none";
+      hoverLam = null;
+      drawScale();
+    });
+
+    // ---- Click: popup with decimal coordinates + copy ------------------
+    // A click is a press/release without dragging (dragging pans the view).
+    var stageEl = document.querySelector(".stage");
+    var aladinEl = document.getElementById("aladin");
+    var pickEl = document.getElementById("pick");
+    var pickDot = document.getElementById("pickDot");
+    var pickText = document.getElementById("pickText");
+    var pickCopy = document.getElementById("pickCopy");
+    var pickSky = null, pickPx = null, down = null;
+
+    function closePick() {
+      pickEl.style.display = "none"; pickDot.style.display = "none"; pickSky = null;
+    }
+    function placePick() {
+      if (!pickSky) return;
+      // Keep the popup attached to its sky position as the view pans / zooms.
+      var xy = aladin.world2pix(pickSky[0], pickSky[1]);
+      if (!xy || !isFinite(xy[0]) || !isFinite(xy[1]) ||
+          xy[0] < 0 || xy[1] < 0 || xy[0] > aladinEl.clientWidth || xy[1] > aladinEl.clientHeight) {
+        pickEl.style.visibility = pickDot.style.visibility = "hidden"; return;
+      }
+      pickEl.style.visibility = pickDot.style.visibility = "visible";
+      pickDot.style.left = xy[0] + "px"; pickDot.style.top = xy[1] + "px";
+      // Clamp horizontally; flip below the point if too close to the top.
+      var w = pickEl.offsetWidth, h = pickEl.offsetHeight, W = stageEl.clientWidth;
+      var x = Math.min(Math.max(xy[0], w / 2 + 6), W - w / 2 - 6);
+      pickEl.style.left = x + "px";
+      if (xy[1] - h - 14 < 0) { pickEl.style.top = (xy[1] + h + 26) + "px"; }
+      else { pickEl.style.top = xy[1] + "px"; }
+    }
+    function openPick(px, py) {
+      var w = aladin.pix2world(px, py);
+      if (!w || !isFinite(w[0]) || !isFinite(w[1])) { closePick(); return; }
+      pickSky = [((w[0] % 360) + 360) % 360, w[1]];
+      pickText.value = pickSky[0].toFixed(6) + ", " + (pickSky[1] >= 0 ? "+" : "") + pickSky[1].toFixed(6);
+      pickCopy.textContent = "Copy";
+      // ESASky at the same position and field of view as this view.
+      document.getElementById("pickEsasky").href =
+        "https://sky.esa.int/esasky/?target=" + pickSky[0].toFixed(6) + "%20" + pickSky[1].toFixed(6) +
+        "&hips=Euclid+DR1+VIS+Deep&fov=" + aladin.getFov()[0].toPrecision(4) +
+        "&projection=SIN&cooframe=J2000&sci=false&lang=en";
+      var pl = document.getElementById("pickLam");
+      if (WAVE) {
+        var wl = lambdaAt(pickSky[0], pickSky[1]);
+        pl.innerHTML = wl.inRange
+          ? '<span class="lam">λ = ' + nm(wl.lam, 0) + " nm</span>  (⊥ " + wl.perp.toFixed(1) + "″ from trace)"
+          : '<span class="bad">λ out of range</span> (' + nm(WAVE.lmin, 0) + "–" + nm(WAVE.lmax, 0) + " nm)";
+        pl.style.display = "block";
+      } else { pl.style.display = "none"; }
+      pickEl.style.display = "block"; pickDot.style.display = "block";
+      placePick();
+    }
+
+    // Listeners sit on the stage (an ancestor of Aladin's canvas) in the
+    // capture phase, so they run before Aladin's own handlers. That lets the
+    // lock below stop Aladin from panning without losing click-to-pick.
+    function onMap(e) { return aladinEl.contains(e.target); }
+    stageEl.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0 || !onMap(e)) return;
+      var r = aladinEl.getBoundingClientRect();
+      down = { x: e.clientX - r.left, y: e.clientY - r.top, t: Date.now() };
+    }, true);
+    stageEl.addEventListener("pointerup", function (e) {
+      if (!down) return;
+      var r = aladinEl.getBoundingClientRect();
+      var x = e.clientX - r.left, y = e.clientY - r.top;
+      var moved = Math.hypot(x - down.x, y - down.y), dt = Date.now() - down.t;
+      down = null;
+      if (moved < 5 && dt < 600) openPick(x, y);
+    }, true);
+    stageEl.addEventListener("pointercancel", function () { down = null; }, true);
+
+    pickCopy.addEventListener("click", function () {
+      var text = pickText.value;
+      function done(ok) {
+        pickCopy.textContent = ok ? "Copied ✓" : "Press ⌘/Ctrl+C";
+        if (!ok) { pickText.focus(); pickText.select(); }
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallback(); });
+      } else { fallback(); }
+      function fallback() {
+        pickText.focus(); pickText.select();
+        var ok = false;
+        try { ok = document.execCommand("copy"); } catch (err) {}
+        done(ok);
+      }
+    });
+    pickText.addEventListener("focus", function () { pickText.select(); });
+    document.getElementById("pickClose").addEventListener("click", closePick);
+    document.getElementById("pickTarget").addEventListener("click", function () {
+      if (!pickSky || !WAVE) return;
+      setLocked(true, pickSky.slice());   // locks (or re-locks) here and recentres
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closePick(); });
+    window.addEventListener("resize", function () { syncSpec(); placePick(); drawScale(); });
+
+    // ---- Wavelength model -------------------------------------------------
+    var WAVE = null;
+    // Wavelengths are measured from the locked target or, when unlocked, from
+    // the centre of the view (the cross-hair).
+    function refPos() {
+      if (locked) return target;
+      var c = aladin.getRaDec();
+      return [c[0], c[1]];
+    }
+    function lambdaAt(ra, dec) {
+      // Offset from the target in degrees (RA difference as a coordinate
+      // difference, as in the model), projected onto the trace.
+      var ref = refPos();
+      var dx = ra - ref[0];
+      dx = ((dx + 540) % 360) - 180;
+      var sh = shiftSky();
+      var vx = dx - sh[0] - WAVE.p0[0], vy = (dec - ref[1]) - sh[1] - WAVE.p0[1];
+      var t = (vx * WAVE.d[0] + vy * WAVE.d[1]) / WAVE.d2;
+      var lam = WAVE.l0 + t * (WAVE.l1 - WAVE.l0);   // (offset already removes the shift)
+      var perp = Math.abs(vx * WAVE.d[1] - vy * WAVE.d[0]) / Math.sqrt(WAVE.d2) * 3600;   // arcsec
+      return { lam: lam, perp: perp, inRange: lam >= WAVE.lmin && lam <= WAVE.lmax };
+    }
+    function skyAtLambda(lam) {
+      var t = (lam + shiftA - WAVE.l0) / (WAVE.l1 - WAVE.l0);
+      var ref = refPos();
+      return [ref[0] + WAVE.p0[0] + t * WAVE.d[0], ref[1] + WAVE.p0[1] + t * WAVE.d[1]];
+    }
+
+    var lockBtn = document.getElementById("lockBtn");
+    lockBtn.disabled = true;
+    fetch(WAVE_URL).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (m) {
+        var p0 = m.point0, p1 = m.point1;
+        var d = [p1[0] - p0[0], p1[1] - p0[1]];
+        WAVE = {
+          p0: [p0[0], p0[1]], d: d, d2: d[0] * d[0] + d[1] * d[1],
+          l0: p0[2], l1: p1[2],
+          lmin: Math.min(m.wavelength_range_A[0], m.wavelength_range_A[1]),
+          lmax: Math.max(m.wavelength_range_A[0], m.wavelength_range_A[1]),
+          grism: m.grism || "",
+          grismName: GRISM_NAMES[(m.grism || "").slice(0, 3).toUpperCase()] || m.grism || ""
+        };
+        lockBtn.disabled = false;
+        startWithDefaultTarget();
+      })
+      .catch(function () {
+        lockBtn.title = "Wavelength model (" + WAVE_URL + ") could not be loaded";
+      });
+
+    // ---- Targets (data/targets.json) --------------------------------------
+    var targets = [], currentTarget = null, selectingTarget = false, targetsLoaded = false;
+    var targetBtn = document.getElementById("targetBtn");
+    var targetMenu = document.getElementById("targetMenu");
+
+    function slug(name) { return String(name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+    // Wavelength to centre on, in Angstrom: wavelength_nm if given, else line rest wavelength x (1+z).
+    function targetLambdaA(t) {
+      if (isFinite(+t.wavelength_nm) && +t.wavelength_nm > 0) return +t.wavelength_nm * 10;
+      var line = REST_LINES[t.line || "Halpha"];
+      if (line && isFinite(+t.z)) return line.A * (1 + +t.z);
+      return CENTRAL_LAMBDA;
+    }
+    function targetLineLabel(t) {
+      if (isFinite(+t.wavelength_nm) && +t.wavelength_nm > 0) return "";
+      var line = REST_LINES[t.line || "Halpha"];
+      return line ? line.label + " " : "";
+    }
+    // thumbs_version (written by tools/make_target_thumbnails.py) changes whenever the
+    // thumbnails are regenerated, so browsers fetch the new images instead of cached ones.
+    var thumbsVersion = "";
+    function thumbFor(t) {
+      var u = t.thumbnail || (THUMBS_DIR + slug(t.name) + ".jpg");
+      return thumbsVersion ? u + (u.indexOf("?") < 0 ? "?" : "&") + "v=" + encodeURIComponent(thumbsVersion) : u;
+    }
+
+    function showCurrentTarget() {
+      var img = document.getElementById("targetThumb"), nameEl = document.getElementById("targetName");
+      if (currentTarget) {
+        nameEl.textContent = currentTarget.title || currentTarget.name;
+        img.src = thumbFor(currentTarget); img.hidden = false;
+      } else {
+        nameEl.textContent = locked ? "Exploring" : (targets.length ? "Select target" : "Targets");
+        img.hidden = true;
+      }
+      Array.prototype.forEach.call(targetMenu.querySelectorAll(".titem"), function (el, i) {
+        el.classList.toggle("current", targets[i] === currentTarget);
+      });
+    }
+
+    function buildMenu() {
+      targetMenu.innerHTML = "";
+      targetMenu.appendChild(buildGotoForm());
+      if (!targets.length) {
+        targetMenu.insertAdjacentHTML("beforeend", '<div class="empty">No targets (' + TARGETS_URL + ")</div>");
+        return;
+      }
+      targets.forEach(function (t) {
+        var b = document.createElement("button");
+        b.className = "titem";
+        var img = document.createElement("img");
+        img.alt = ""; img.loading = "lazy"; img.src = thumbFor(t);
+        img.onerror = function () { img.style.visibility = "hidden"; };
+        var info = document.createElement("span"); info.className = "tinfo";
+        var lamA = targetLambdaA(t);
+        var inRange = !WAVE || (lamA >= WAVE.lmin && lamA <= WAVE.lmax);
+        info.innerHTML = "<b></b>" +
+          "<span></span>" +
+          '<span class="lam">' + targetLineLabel(t) + "λ " + nm(lamA, 0) + " nm" +
+          (inRange ? "" : " (out of range)") + "</span>";
+        info.querySelector("b").textContent = t.title || t.name;
+        // second line: "z = 0.751 · dinosaur galaxy" (kind is plain text)
+        info.querySelectorAll("span")[0].textContent =
+          [isFinite(+t.z) ? "z = " + (+t.z).toFixed(3) : "", t.kind || ""].filter(Boolean).join("  ·  ") || "\u00a0";
+        b.appendChild(img); b.appendChild(info);
+        b.addEventListener("click", function () { closeMenu(); selectTarget(t); });
+        targetMenu.appendChild(b);
+      });
+      showCurrentTarget();
+    }
+
+    function selectTarget(t, animate) {
+      if (!WAVE) return;
+      // Shift the spectrum so the target's wavelength sits on the target:
+      // lambda_at_target = CENTRAL_LAMBDA - shiftA.
+      var s1 = Math.min(Math.max(CENTRAL_LAMBDA - targetLambdaA(t), CENTRAL_LAMBDA - WAVE.lmax), CENTRAL_LAMBDA - WAVE.lmin);
+      function arrive() {
+        selectingTarget = true;
+        setLocked(true, [+t.ra, +t.dec], true);      // centre, lock, fit the wavelength range
+        selectingTarget = false;
+        currentTarget = t;
+        shiftA = s1;
+        syncSpec(); apply(); drawScale();
+        showCurrentTarget();
+        announce((t.title || t.name) + (t.kind ? ", " + t.kind : "") +
+                 (isFinite(+t.z) ? ", redshift " + (+t.z).toFixed(3) : "") +
+                 ". Spectrum centred on " + nm(CENTRAL_LAMBDA - shiftA, 0) + " nanometres.");
+      }
+      if (animate === false) { arrive(); return; }
+      currentTarget = t; showCurrentTarget();
+      flyTo(+t.ra, +t.dec, fitFov(), s1, arrive);
+    }
+
+    // ---- Animated move between targets -------------------------------------
+    // Eases the centre, zoom and spectral shift together, zooming out part
+    // way when the targets are far apart. Both views are moved every frame.
+    var flight = null;
+    function fitFov() {
+      var lenDeg = Math.sqrt(WAVE.d2) * (WAVE.lmax - WAVE.lmin) / Math.abs(WAVE.l1 - WAVE.l0);
+      var aspect = aladinEl.clientWidth / Math.max(1, aladinEl.clientHeight);
+      return Math.min(Math.max((lenDeg / 0.7) * Math.max(1, aspect), fovMin), CONFIG.fov);
+    }
+    var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function flyTo(ra1, dec1, f1, s1, done) {
+      cancelZoom(); closePick();
+      if (reduceMotion) { done(); return; }
+      if (flight) cancelAnimationFrame(flight.raf);
+      var c = aladin.getRaDec(), f0 = aladin.getFov()[0];
+      var dra = ((ra1 - c[0] + 540) % 360) - 180;
+      var dist = Math.hypot(dra * Math.cos(dec1 * Math.PI / 180), dec1 - c[1]);   // degrees
+      // Zoom out mid-flight far enough to see both ends (never beyond the field).
+      var peak = Math.min(Math.max(f0, f1, dist * 1.6), CONFIG.fov);
+      var bump = Math.max(0, Math.log(peak) - Math.max(Math.log(f0), Math.log(f1)));
+      flight = {
+        t0: performance.now(), dur: 700 + 900 * Math.min(1, dist / 0.3),
+        ra0: c[0], dec0: c[1], dra: dra, ddec: dec1 - c[1],
+        lf0: Math.log(f0), lf1: Math.log(f1), bump: bump,
+        s0: shiftA, s1: s1, done: done, raf: 0
+      };
+      hoverLam = null;
+      flight.raf = requestAnimationFrame(flyStep);
+    }
+    function ease(u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+    function flyStep(now) {
+      var F = flight;
+      if (!F) return;
+      var u = Math.min(1, (now - F.t0) / F.dur), e = ease(u);
+      var lf = F.lf0 + (F.lf1 - F.lf0) * e + F.bump * Math.sin(Math.PI * e);
+      aladin.setFoV(Math.exp(lf));
+      aladin.gotoRaDec(F.ra0 + F.dra * e, F.dec0 + F.ddec * e);
+      shiftA = F.s0 + (F.s1 - F.s0) * e;
+      syncSpec(); kick(); apply(); drawScale();
+      if (u < 1) { F.raf = requestAnimationFrame(flyStep); return; }
+      flight = null;
+      F.done();
+    }
+    // A wheel / pinch during a flight ends it at the destination.
+    function finishFlight() {
+      if (!flight) return;
+      var F = flight; flight = null;
+      cancelAnimationFrame(F.raf);
+      F.done();
+    }
+
+    // ---- Go to user-defined coordinates ---------------------------------------
+    // RA: decimal degrees, or h:m:s / "10 00 22.5" / 10h00m22.5s.
+    // Dec: decimal degrees, or d:m:s / "+02 30 14" / 2d30m14s.
+    function parseAngle(str, isRA) {
+      var t = String(str || "").trim();
+      if (!t) return null;
+      var sexa = /[:hdms°'"′″\s]/i.test(t.replace(/^[+-]/, ""));
+      if (!sexa) {
+        var v = +t;
+        return isFinite(v) ? v : null;
+      }
+      var neg = /^-/.test(t);
+      var parts = t.replace(/^[+-]/, "").split(/[:hdms°'"′″\s]+/i).filter(Boolean).map(Number);
+      if (!parts.length || parts.length > 3 || parts.some(function (x) { return !isFinite(x) || x < 0; })) return null;
+      var v2 = parts[0] + (parts[1] || 0) / 60 + (parts[2] || 0) / 3600;
+      if (isRA) v2 *= 15;
+      return neg ? -v2 : v2;
+    }
+    function fmtRA(deg) { return sexa(deg, true); }
+    function fmtDec(deg) { return sexa(deg, false); }
+
+    var gotoForm = null;
+    function buildGotoForm() {
+      var f = document.createElement("form");
+      f.className = "goto"; f.setAttribute("novalidate", "");
+      f.innerHTML =
+        '<div class="ttl">Go to coordinates</div>' +
+        '<label>RA<input name="ra" autocomplete="off" spellcheck="false" placeholder="150.0938 or 10:00:22.5"></label>' +
+        '<label>Dec<input name="dec" autocomplete="off" spellcheck="false" placeholder="+2.5040 or +02:30:14"></label>' +
+        '<label>λ (nm)<input name="lam" inputmode="decimal" autocomplete="off" placeholder="1149"></label>' +
+        '<button type="submit">Go</button>' +
+        '<div class="err" role="alert"></div>';
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var raIn = f.elements.ra, decIn = f.elements.dec, lamIn = f.elements.lam, err = f.querySelector(".err");
+        [raIn, decIn, lamIn].forEach(function (i) { i.removeAttribute("aria-invalid"); });
+        var ra = parseAngle(raIn.value, true), dec = parseAngle(decIn.value, false);
+        var lam = lamIn.value.trim() === "" ? null : +lamIn.value;
+        var msg = "";
+        if (ra === null || ra < 0 || ra >= 360) { raIn.setAttribute("aria-invalid", "true"); msg = "RA: degrees (0–360) or h:m:s."; }
+        else if (dec === null || dec < -90 || dec > 90) { decIn.setAttribute("aria-invalid", "true"); msg = "Dec: degrees (−90 to +90) or d:m:s."; }
+        else if (lam !== null && (!isFinite(lam) || !WAVE || lam * 10 < WAVE.lmin || lam * 10 > WAVE.lmax)) {
+          lamIn.setAttribute("aria-invalid", "true");
+          msg = WAVE ? "λ must be between " + nm(WAVE.lmin, 0) + " and " + nm(WAVE.lmax, 0) + " nm." : "Wavelength model not loaded.";
+        }
+        err.textContent = msg;
+        if (msg) return;
+        closeMenu();
+        goToCoordinates(ra, dec, lam);
+      });
+      gotoForm = f;
+      return f;
+    }
+    // Fill the form with the current target / centre when the menu opens.
+    function fillGotoForm() {
+      if (!gotoForm) return;
+      var c = locked ? target : aladin.getRaDec();
+      gotoForm.elements.ra.value = (+c[0]).toFixed(6);
+      gotoForm.elements.dec.value = ((+c[1]) >= 0 ? "+" : "") + (+c[1]).toFixed(6);
+      gotoForm.elements.lam.value = WAVE && locked ? nm(CENTRAL_LAMBDA - shiftA, 1) : "";
+      gotoForm.querySelector(".err").textContent = "";
+    }
+    // Fly to (ra, dec), lock there, and centre the spectrum on lamNm (if given;
+    // otherwise keep the current wavelength at the target).
+    function goToCoordinates(ra, dec, lamNm) {
+      if (!WAVE) return;
+      var s1 = lamNm !== null ? clampShift(CENTRAL_LAMBDA - lamNm * 10) : (locked ? shiftA : 0);
+      function arrive() {
+        setLocked(true, [ra, dec], true);      // not a menu target: shows "Exploring"
+        shiftA = s1;
+        syncSpec(); apply(); drawScale(); scheduleUrl();
+        announce("Exploring RA " + fmtRA(ra) + ", Dec " + fmtDec(dec) +
+                 ". Spectrum centred on " + nm(CENTRAL_LAMBDA - shiftA, 0) + " nanometres.");
+      }
+      flyTo(ra, dec, fitFov(), s1, arrive);
+    }
+
+    function openMenu() {
+      fillGotoForm();
+      targetMenu.classList.add("open"); targetBtn.setAttribute("aria-expanded", "true");
+    }
+    function closeMenu() { targetMenu.classList.remove("open"); targetBtn.setAttribute("aria-expanded", "false"); }
+    targetBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (targetMenu.classList.contains("open")) closeMenu(); else openMenu();
+    });
+    document.addEventListener("click", function (e) {
+      if (!targetMenu.contains(e.target) && e.target !== targetBtn) closeMenu();
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
+
+    fetch(TARGETS_URL, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) {
+        targets = Array.isArray(j) ? j : (j.targets || []);
+        thumbsVersion = (!Array.isArray(j) && j.thumbs_version) ? String(j.thumbs_version) : "";
+      })
+      .catch(function () { targets = []; })
+      .then(function () { targetsLoaded = true; buildMenu(); startWithDefaultTarget(); });
+
+    // Runs once both the wavelength model and the target list are in.
+    var started = false;
+    function startWithDefaultTarget() {
+      if (started || !WAVE || !targetsLoaded) return;
+      started = true;
+      buildMenu();   // now with wavelength-range checks
+      applyUrlState();
+      urlReady = true;
+      writeUrl();
+    }
+
+    // ---- URL state ---------------------------------------------------------
+    //   ?target=<name>   a target from targets.json (its position and wavelength)
+    //   &ra=&dec=        view centre / locked target position, degrees
+    //   &lam=            wavelength at the target, nm
+    //   &mix=            Image (0) - Spectra (100) slider
+    //   &zoom=           zoom factor (as shown in the header; 1 = whole field)
+    //   &lock=0          start unlocked
+    //   &ruler=0         wavelength ruler hidden
+    //   &cross=0         target cross-hair hidden
+    //   &scalebar=0      angular scale bar hidden
+    // Other parameters (e.g. hips=) are kept.
+    var urlReady = false, urlTimer = 0;
+    function num(k) { var v = params.get(k); return v !== null && v !== "" && isFinite(+v) ? +v : null; }
+
+    function applyUrlState() {
+      var name = (params.get("target") || "").toLowerCase();
+      var t = targets.filter(function (x) {
+        return name && (String(x.name).toLowerCase() === name || slug(x.name) === name ||
+                        String(x.title || "").toLowerCase() === name);
+      })[0];
+      var def = targets.filter(function (x) { return x.default; })[0] || targets[0];
+      var ra = num("ra"), dec = num("dec"), lam = num("lam"), zoom = num("zoom");
+      var unlocked = params.get("lock") === "0";
+      var hasPos = ra !== null && dec !== null;
+      var base = t || (hasPos ? null : def);
+
+      if (!unlocked) {
+        if (base && !hasPos) {
+          selectTarget(base, false);
+        } else {
+          setLocked(true, hasPos ? [ra, dec] : [CONFIG.ra, CONFIG.dec], true);
+          // ra/dec given together with a target: still that target if it's the same spot (< 1").
+          if (base && hasPos && Math.hypot((ra - base.ra) * Math.cos(dec * Math.PI / 180), dec - base.dec) * 3600 < 1) {
+            currentTarget = base;
+            shiftA = clampShift(CENTRAL_LAMBDA - targetLambdaA(base));
+          }
+          showCurrentTarget();
+        }
+      } else {
+        setLocked(false);
+        var c = hasPos ? [ra, dec] : base ? [+base.ra, +base.dec] : [CONFIG.ra, CONFIG.dec];
+        aladin.gotoRaDec(c[0], c[1]);
+        if (base) shiftA = clampShift(CENTRAL_LAMBDA - targetLambdaA(base));
+      }
+      if (lam !== null) shiftA = clampShift(CENTRAL_LAMBDA - lam * 10);
+      if (zoom !== null && zoom > 0) aladin.setFoV(Math.min(Math.max(CONFIG.fov / zoom, fovMin), CONFIG.fov));
+      if (locked) aladin.gotoRaDec(target[0], target[1]);
+      syncSpec(); apply(); kick(); drawScale();
+    }
+    function clampShift(v) { return Math.min(Math.max(v, CENTRAL_LAMBDA - WAVE.lmax), CENTRAL_LAMBDA - WAVE.lmin); }
+
+    function scheduleUrl() {
+      if (!urlReady) return;
+      clearTimeout(urlTimer);
+      urlTimer = setTimeout(writeUrl, 250);
+    }
+    function writeUrl() {
+      if (!urlReady || flight) { if (flight) scheduleUrl(); return; }
+      var q = new URLSearchParams(location.search);
+      ["target", "ra", "dec", "lam", "mix", "zoom", "lock", "ruler", "cross", "scalebar"].forEach(function (k) { q.delete(k); });
+      var c = locked ? target : aladin.getRaDec();
+      var onTarget = currentTarget && locked;
+      if (onTarget) q.set("target", slug(currentTarget.name));
+      else { q.set("ra", (+c[0]).toFixed(6)); q.set("dec", (+c[1]).toFixed(6)); }
+      if (WAVE) {
+        var lam = (CENTRAL_LAMBDA - shiftA) / 10;
+        // Leave out lam when it's just the target's own wavelength.
+        if (!onTarget || Math.abs(lam * 10 - (CENTRAL_LAMBDA - clampShift(CENTRAL_LAMBDA - targetLambdaA(currentTarget)))) > 0.5)
+          q.set("lam", lam.toFixed(1));
+      }
+      q.set("mix", String(Math.round(+alphaInput.value)));
+      q.set("zoom", zoomFactor().toFixed(2));
+      if (!locked) q.set("lock", "0");
+      if (!showRuler) q.set("ruler", "0");
+      if (!showCross) q.set("cross", "0");
+      if (!showScaleBar) q.set("scalebar", "0");
+      var url = location.pathname + "?" + q.toString().replace(/%2C/g, ",") + location.hash;
+      if (url !== location.pathname + location.search + location.hash) history.replaceState(null, "", url);
+    }
+
+    // ---- Target lock -------------------------------------------------------
+    var locked = false, target = null, snapping = false;
+
+    function setLocked(on, at, fit) {
+      cancelZoom();
+      // Locking/unlocking by hand during a flight abandons the flight where it is.
+      if (flight && !selectingTarget) { cancelAnimationFrame(flight.raf); flight = null; }
+      if (on) {
+        var c = at || (pickSky ? pickSky : [aladin.getRaDec()[0], aladin.getRaDec()[1]]);
+        target = [((c[0] % 360) + 360) % 360, c[1]];
+        locked = true;
+        closePick();
+        aladin.gotoRaDec(target[0], target[1]);
+        // Zoom in (never out) so the whole wavelength range fits the view.
+        var lenDeg = Math.sqrt(WAVE.d2) * (WAVE.lmax - WAVE.lmin) / Math.abs(WAVE.l1 - WAVE.l0);
+        var el = aladinEl, aspect = el.clientWidth / Math.max(1, el.clientHeight);
+        var want = (lenDeg / 0.7) * Math.max(1, aspect);
+        if (fit || aladin.getFov()[0] > want) aladin.setFoV(want);
+        document.getElementById("hint").textContent = "Target locked: scroll or pinch to zoom · hover for wavelength";
+        if (!selectingTarget) { currentTarget = null; showCurrentTarget(); }
+        if (!selectingTarget) announce("Target locked.");
+        lockBtn.textContent = "Unlock target";
+        lockBtn.classList.add("active");
+        lockBtn.title = "Target locked at RA " + target[0].toFixed(6) + ", Dec " +
+          (target[1] >= 0 ? "+" : "") + target[1].toFixed(6) + " (λ = " + nm(CENTRAL_LAMBDA, 2) + " nm). Click to unlock.";
+      } else {
+        locked = false; target = null; hoverLam = null;
+        document.getElementById("hint").textContent = "Scroll or pinch to zoom · drag to pan · click for coordinates";
+        currentTarget = null; showCurrentTarget();
+        announce("Target unlocked. You can pan.");
+        lockBtn.textContent = "Lock target";
+        lockBtn.classList.remove("active");
+        lockBtn.title = "Lock the target: uses the clicked point if the coordinate box is open, otherwise the centre of the view.";
+      }
+      syncSpec(); apply(); kick(); drawScale(); scheduleUrl();
+    }
+    lockBtn.addEventListener("click", function () { if (WAVE) setLocked(!locked); });
+
+    // While locked: no panning. Stop Aladin's drag / double-click handlers
+    // (registered on its canvas, below the stage) and zoom about the target
+    // ourselves with the wheel or a two-finger pinch.
+    // ---- Zoom -------------------------------------------------------------
+    // Both views are updated together in the same animation frame, so the
+    // spectral view never lags the direct view. Aladin's own (animated) wheel
+    // zoom is not used, because only the view under the mouse would animate.
+    var zoomGoal = null, zoomAnchor = null, zoomRaf = 0;
+    function setView(f, anchor) {
+      // anchor: [x, y] screen point to keep fixed (unlocked); null = view centre / target.
+      var w = anchor ? aladin.pix2world(anchor[0], anchor[1]) : null;
+      aladin.setFoV(f);
+      if (locked) {
+        aladin.gotoRaDec(target[0], target[1]);
+      } else if (w && isFinite(w[0])) {
+        var p = aladin.world2pix(w[0], w[1]);
+        if (p && isFinite(p[0])) {
+          var cx = aladinEl.clientWidth / 2 + (p[0] - anchor[0]);
+          var cy = aladinEl.clientHeight / 2 + (p[1] - anchor[1]);
+          var c = aladin.pix2world(cx, cy);
+          if (c && isFinite(c[0])) aladin.gotoRaDec(c[0], c[1]);
+        }
+      }
+      syncSpec(); kick(); placePick(); drawScale();
+    }
+    function zoomStep() {
+      zoomRaf = 0;
+      var f = aladin.getFov()[0];
+      var lf = Math.log(f), lg = Math.log(zoomGoal);
+      var next = (reduceMotion || Math.abs(lg - lf) < 0.002) ? zoomGoal : Math.exp(lf + (lg - lf) * 0.3);
+      setView(next, null);   // always about the centre (the cross-hair)
+      if (next !== zoomGoal) zoomRaf = requestAnimationFrame(zoomStep);
+      else zoomGoal = null;
+    }
+    function zoomBy(factor, anchor) {
+      finishFlight();
+      var base = zoomGoal !== null ? zoomGoal : aladin.getFov()[0];
+      zoomGoal = Math.min(Math.max(base * factor, fovMin), CONFIG.fov);
+      zoomAnchor = anchor;
+      if (!zoomRaf) zoomRaf = requestAnimationFrame(zoomStep);
+    }
+
+    // ---- Accessibility: screen-reader announcements and keyboard control ----
+    var liveEl = document.getElementById("live"), liveTimer = 0;
+    function announce(text) {
+      clearTimeout(liveTimer);
+      liveEl.textContent = "";
+      liveTimer = setTimeout(function () { liveEl.textContent = text; }, 50);
+    }
+    document.addEventListener("keydown", function (e) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      var a = document.activeElement;
+      // Only when the page itself or the viewer has focus (not the slider, menus, buttons).
+      if (a && a !== document.body && a !== aladinEl && !stageEl.contains(a)) return;
+      if (a && /^(INPUT|SELECT|TEXTAREA|BUTTON|A)$/.test(a.tagName)) return;
+      var k = e.key, done = true;
+      var cx = aladinEl.clientWidth / 2, cy = aladinEl.clientHeight / 2;
+      if (k === "+" || k === "=") zoomBy(1 / 1.5, [cx, cy]);
+      else if (k === "-" || k === "_") zoomBy(1.5, [cx, cy]);
+      else if (/^Arrow/.test(k)) {
+        if (locked) { flashLockBtn(); }
+        else {
+          var step = Math.min(cx, cy) * 0.25;
+          var dx = k === "ArrowLeft" ? -step : k === "ArrowRight" ? step : 0;
+          var dy = k === "ArrowUp" ? -step : k === "ArrowDown" ? step : 0;
+          var c = aladin.pix2world(cx + dx, cy + dy);
+          if (c && isFinite(c[0])) { aladin.gotoRaDec(c[0], c[1]); syncSpec(); placePick(); drawScale(); }
+        }
+      }
+      else if ((k === "[" || k === "]" || k === "{" || k === "}") && WAVE) {
+        var dA = (e.shiftKey || k === "{" || k === "}" ? 100 : 10) * (k === "]" || k === "}" ? 1 : -1);
+        shiftA = clampShift(shiftA - dA);          // lambda_at_target = CENTRAL_LAMBDA - shiftA
+        syncSpec(); apply(); drawScale();
+        announce("Wavelength at the " + (locked ? "target " : "cross-hair ") + nm(CENTRAL_LAMBDA - shiftA, 0) + " nanometres.");
+      }
+      else if ((k === "l" || k === "L") && WAVE) setLocked(!locked);
+      else done = false;
+      if (done) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+    function cancelZoom() {
+      zoomGoal = null;
+      if (zoomRaf) { cancelAnimationFrame(zoomRaf); zoomRaf = 0; }
+    }
+    ["pointerdown", "mousedown", "dblclick"].forEach(function (type) {
+      stageEl.addEventListener(type, function (e) {
+        if (locked && onMap(e)) e.stopPropagation();
+      }, true);
+    });
+    stageEl.addEventListener("wheel", function (e) {
+      if (!onMap(e)) return;
+      e.preventDefault(); e.stopPropagation();
+      var dy = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      var r = aladinEl.getBoundingClientRect();
+      zoomBy(Math.pow(1.0015, dy), null);   // about the centre / cross-hair, not the cursor
+    }, { capture: true, passive: false });
+    var pinch = null;
+    function touchDist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+    // Pinch is always handled here (so both views stay in step); one-finger
+    // drags go to Aladin for panning unless the target is locked.
+    function touchMid(t) {
+      var r = aladinEl.getBoundingClientRect();
+      return [(t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top];
+    }
+    stageEl.addEventListener("touchstart", function (e) {
+      if (!onMap(e)) return;
+      if (e.touches.length === 2) {
+        finishFlight();
+        pinch = { d: touchDist(e.touches), fov: aladin.getFov()[0] };
+        e.stopPropagation();
+      } else if (locked) {
+        e.stopPropagation();
+      }
+    }, { capture: true, passive: false });
+    stageEl.addEventListener("touchmove", function (e) {
+      if (!onMap(e)) return;
+      if (pinch && e.touches.length === 2) {
+        e.preventDefault(); e.stopPropagation();
+        var f = Math.min(Math.max(pinch.fov * pinch.d / Math.max(1, touchDist(e.touches)), fovMin), CONFIG.fov);
+        cancelZoom();
+        setView(f, null);   // about the centre / cross-hair
+      } else if (locked) {
+        e.preventDefault(); e.stopPropagation();
+      }
+    }, { capture: true, passive: false });
+    stageEl.addEventListener("touchend", function (e) {
+      if (e.touches.length < 2) pinch = null;
+    }, true);
+
+    // ---- Trying to pan while locked ------------------------------------------
+    // First attempt: flash the Unlock button. A second attempt soon after:
+    // unlock and pan with that same drag.
+    var lockDrag = null, panAttempts = 0, lastAttempt = 0, activePointers = 0;
+    function flashLockBtn() {
+      lockBtn.classList.remove("flash");
+      void lockBtn.offsetWidth;            // restart the animation
+      lockBtn.classList.add("flash");
+    }
+    lockBtn.addEventListener("animationend", function () { lockBtn.classList.remove("flash"); });
+    stageEl.addEventListener("pointerdown", function (e) {
+      activePointers++;
+      if (activePointers > 1) { lockDrag = null; return; }     // pinch, not a drag
+      if (!locked || e.button !== 0 || !onMap(e)) return;
+      var p = stageXY(e);
+      if (onRuler(p[0], p[1])) return;
+      lockDrag = { x: p[0], y: p[1], lx: p[0], ly: p[1], moved: false, panning: false };
+    }, true);
+    window.addEventListener("pointermove", function (e) {
+      if (!lockDrag) return;
+      var p = stageXY(e);
+      if (!lockDrag.moved && Math.hypot(p[0] - lockDrag.x, p[1] - lockDrag.y) > 6) {
+        lockDrag.moved = true;
+        var now = Date.now();
+        panAttempts = (now - lastAttempt < 6000) ? panAttempts + 1 : 1;
+        lastAttempt = now;
+        if (panAttempts >= 2 && locked) {
+          panAttempts = 0;
+          setLocked(false);
+          lockDrag.panning = true;
+        } else {
+          flashLockBtn();
+        }
+      }
+      if (lockDrag.panning) {
+        // Aladin never saw this press, so pan by hand for the rest of the drag.
+        var dx = p[0] - lockDrag.lx, dy = p[1] - lockDrag.ly;
+        lockDrag.lx = p[0]; lockDrag.ly = p[1];
+        var c = aladin.pix2world(aladinEl.clientWidth / 2 - dx, aladinEl.clientHeight / 2 - dy);
+        if (c && isFinite(c[0])) {
+          aladin.gotoRaDec(c[0], c[1]);
+          syncSpec(); placePick(); drawScale();
+        }
+      }
+    });
+    function endLockDrag() { activePointers = Math.max(0, activePointers - 1); lockDrag = null; }
+    window.addEventListener("pointerup", endLockDrag);
+    window.addEventListener("pointercancel", endLockDrag);
+
+    // ---- Drag the ruler: slides the spectral images along the dispersion ----
+    var ruler = null;          // screen geometry of the ruler (set by drawScale)
+    var rulerDrag = null;
+    function onRuler(x, y) {
+      if (!ruler) return false;
+      var rx = x - ruler.A[0], ry = y - ruler.A[1];
+      var along = rx * ruler.tx + ry * ruler.ty, across = rx * ruler.nx + ry * ruler.ny;
+      return along > -12 && along < ruler.len + 12 && across > ruler.off - 10 && across < ruler.off + 60;
+    }
+    function stageXY(e) {
+      var r = stageEl.getBoundingClientRect();
+      return [e.clientX - r.left, e.clientY - r.top];
+    }
+    stageEl.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0 || !onMap(e)) return;
+      var p = stageXY(e);
+      if (!onRuler(p[0], p[1])) return;
+      e.stopPropagation(); e.preventDefault();
+      down = null;   // not a click
+      rulerDrag = { x: p[0], y: p[1], shift0: shiftA, tx: ruler.tx, ty: ruler.ty, ppa: ruler.ppa, id: e.pointerId };
+      stageEl.classList.add("ruler-drag");
+    }, true);
+    window.addEventListener("pointermove", function (e) {
+      if (rulerDrag) {
+        var p = stageXY(e);
+        var along = (p[0] - rulerDrag.x) * rulerDrag.tx + (p[1] - rulerDrag.y) * rulerDrag.ty;
+        // Keep the wavelength at the target inside the valid range:
+        // lambda_target = CENTRAL_LAMBDA - shiftA, within [lmin, lmax].
+        shiftA = Math.min(Math.max(rulerDrag.shift0 + along / rulerDrag.ppa,
+                                   CENTRAL_LAMBDA - WAVE.lmax), CENTRAL_LAMBDA - WAVE.lmin);
+        syncSpec(); apply(); drawScale();
+        return;
+      }
+      if (e.pointerType === "mouse" && stageEl.contains(e.target)) {
+        var q = stageXY(e);
+        stageEl.classList.toggle("ruler-hover", onRuler(q[0], q[1]));
+      }
+    });
+    function endRulerDrag() {
+      if (!rulerDrag) return;
+      rulerDrag = null;
+      stageEl.classList.remove("ruler-drag");
+    }
+    window.addEventListener("pointerup", endRulerDrag);
+    window.addEventListener("pointercancel", endRulerDrag);
+    // Double-click the ruler to put the spectrum back.
+    stageEl.addEventListener("dblclick", function (e) {
+      var p = stageXY(e);
+      if (!onRuler(p[0], p[1])) return;
+      e.stopPropagation();
+      shiftA = 0; syncSpec(); apply(); drawScale();
+    }, true);
+
+    aladin.on("positionChanged", function () {
+      // Safety net: if anything else moves the view while locked, snap back.
+      if (locked && !snapping && !flight) {
+        var c = aladin.getRaDec();
+        if (Math.abs(c[0] - target[0]) > 1e-7 || Math.abs(c[1] - target[1]) > 1e-7) {
+          snapping = true; aladin.gotoRaDec(target[0], target[1]); snapping = false;
+        }
+      }
+      syncSpec(); placePick(); drawScale();
+    });
+
+    // ---- Wavelength scale overlay -------------------------------------------
+    var canvas = document.getElementById("scale");
+    var ctx = canvas.getContext("2d");
+    // Angular scale bar, bottom centre: a "nice" length of roughly 80-160 px.
+    function drawScaleBar(W, H) {
+      var c = aladin.getRaDec();
+      var d = 1 / 3600;                                   // 1 arcsec in Dec
+      var p0 = aladin.world2pix(c[0], c[1]), p1 = aladin.world2pix(c[0], c[1] + d);
+      if (!p0 || !p1) return;
+      var pxPerArcsec = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
+      if (!(pxPerArcsec > 0)) return;
+      var nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1200, 1800, 3600];
+      var len = nice[nice.length - 1];
+      for (var i = 0; i < nice.length; i++) { if (nice[i] * pxPerArcsec >= 80) { len = nice[i]; break; } }
+      var px = len * pxPerArcsec;
+      var label = len >= 3600 ? (len / 3600) + "°" : len >= 60 ? (len / 60) + "′" : len + "″";
+      var x0 = Math.round(W / 2 - px / 2) + 0.5, x1 = x0 + px, y = H - 18.5;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x0, y - 5); ctx.lineTo(x0, y); ctx.lineTo(x1, y); ctx.lineTo(x1, y - 5);
+      ctx.lineJoin = "miter";
+      ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,0.75)"; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.stroke();
+      ctx.font = "12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.strokeText(label, W / 2, y - 6);
+      ctx.fillStyle = "rgba(255,255,255,0.95)"; ctx.fillText(label, W / 2, y - 6);
+      ctx.restore();
+    }
+
+    function drawScale() {
+      var W = stageEl.clientWidth, H = stageEl.clientHeight, dpr = window.devicePixelRatio || 1;
+      if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+        canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+        canvas.style.width = W + "px"; canvas.style.height = H + "px";
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      ruler = null;
+      if (showScaleBar) drawScaleBar(W, H);
+      // The cross-hair marks the locked target or, when unlocked, the centre of
+      // the view (where "Lock target" would lock), so it stays put while panning.
+      var cv = aladin.getRaDec();
+      var markPos = locked ? target : [cv[0], cv[1]];
+      if (!WAVE || flight || !markPos) return;
+
+      // Screen position of the target and the screen vector per Angstrom
+      // along the dispersion (linear over this tiny field).
+      var T = aladin.world2pix(markPos[0], markPos[1]);
+      var kA = 100 / (WAVE.l1 - WAVE.l0);
+      var Tq = aladin.world2pix(markPos[0] + WAVE.d[0] * kA, markPos[1] + WAVE.d[1] * kA);
+      if (!T || !Tq) return;
+      var ux = (Tq[0] - T[0]) / 100, uy = (Tq[1] - T[1]) / 100;   // px per Angstrom
+      var ppa = Math.hypot(ux, uy);
+      if (!(ppa > 0)) return;
+      // Unit normal, pointing to the right-hand side of the screen.
+      var nx = -uy / ppa, ny = ux / ppa;
+      if (nx < 0) { nx = -nx; ny = -ny; }
+      // Ruler offset to the right of the trace, fixed on the sky (arcsec) so it
+      // moves and scales with the image; ticks and labels stay screen-sized.
+      var arcsecPerA = Math.sqrt(WAVE.d2) * 3600 / Math.abs(WAVE.l1 - WAVE.l0);
+      var OFF = RULER_OFFSET_ARCSEC * ppa / arcsecPerA;   // px
+
+      function stroke(path, width, colour) {
+        ctx.beginPath(); path(); ctx.lineWidth = width; ctx.strokeStyle = colour; ctx.stroke();
+      }
+      function both(path, w) {
+        stroke(path, w + 2.5, "rgba(0,0,0,0.75)");
+        stroke(path, w, "rgba(255,255,255,0.92)");
+      }
+
+      // Target marker (open circle with cross hairs).
+      var tx = ux / ppa, ty = uy / ppa;   // unit vector along the trace
+      if (showCross) both(function () {
+        // Circle of fixed diameter on the sky; arms scale with it.
+        var R = Math.max(4, (CROSSHAIR_DIAMETER_ARCSEC / 2) * ppa / arcsecPerA);   // px (min 4 px so it stays visible zoomed out)
+        ctx.moveTo(T[0] + R, T[1]); ctx.arc(T[0], T[1], R, 0, 2 * Math.PI);
+        [[tx, ty], [-tx, -ty], [nx, ny], [-nx, -ny]].forEach(function (v) {
+          ctx.moveTo(T[0] + v[0] * R * 0.65, T[1] + v[1] * R * 0.65);
+          ctx.lineTo(T[0] + v[0] * R * 1.3, T[1] + v[1] * R * 1.3);
+        });
+      }, 1.2);
+
+      // Ruler only while locked, switched on, and with spectra on screen.
+      if (!showRuler || +alphaInput.value <= 0) return;
+
+      var c0 = skyAtLambda(CENTRAL_LAMBDA);
+      var P0 = aladin.world2pix(c0[0], c0[1]);
+      if (!P0) return;
+      function at(lam) { return [P0[0] + (lam - CENTRAL_LAMBDA) * ux, P0[1] + (lam - CENTRAL_LAMBDA) * uy]; }
+
+      var A = at(WAVE.lmin), B = at(WAVE.lmax);
+      var lenPx = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      ruler = { A: A, len: lenPx, tx: ux / ppa, ty: uy / ppa, nx: nx, ny: ny, off: OFF, ppa: ppa };
+      function off(p, k) { return [p[0] + nx * k, p[1] + ny * k]; }
+      var a = off(A, OFF), b = off(B, OFF);
+
+      // Faint guide along the trace itself, over the valid range.
+      stroke(function () { ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); }, 1, "rgba(255,210,122,0.35)");
+
+      // Ruler line with end caps.
+      both(function () {
+        ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+        var a1 = off(A, OFF - 4), b1 = off(B, OFF - 4), a2 = off(A, OFF + 9), b2 = off(B, OFF + 9);
+        ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]);
+        ctx.moveTo(b1[0], b1[1]); ctx.lineTo(b2[0], b2[1]);
+      }, 1.2);
+
+      ctx.font = "11px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+      ctx.textBaseline = "middle"; ctx.textAlign = "left";
+      function label(text, p, colour) {
+        ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.strokeText(text, p[0], p[1]);
+        ctx.fillStyle = colour || "rgba(255,255,255,0.95)"; ctx.fillText(text, p[0], p[1]);
+      }
+
+      if (lenPx >= 60) {
+        // Major tick step (in Angstrom; = 1, 2, 2.5, 5, 10 ... nm): smallest
+        // step keeping labels >= 34 px apart.
+        var steps = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000];
+        var major = steps[steps.length - 1];
+        for (var i = 0; i < steps.length; i++) { if (steps[i] * ppa >= 34) { major = steps[i]; break; } }
+        var minor = major / 5;
+        var showMinor = minor * ppa >= 5;
+        var first = Math.ceil(WAVE.lmin / minor) * minor;
+        both(function () {
+          for (var lam = first; lam <= WAVE.lmax + 1e-6; lam += minor) {
+            var isMajor = Math.abs(lam / major - Math.round(lam / major)) < 1e-6;
+            if (!isMajor && !showMinor) continue;
+            var len = isMajor ? 8 : 4, p = at(lam), q1 = off(p, OFF), q2 = off(p, OFF + len);
+            ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]);
+          }
+        }, 1);
+        for (var lam2 = Math.ceil(WAVE.lmin / major) * major; lam2 <= WAVE.lmax + 1e-6; lam2 += major) {
+          label(nmLabel(lam2), off(at(lam2), OFF + 13));
+        }
+      }
+      // Unit label just beyond the red end of the ruler.
+      var e1 = at(WAVE.lmax), e1o = [e1[0] + ux / ppa * 16, e1[1] + uy / ppa * 16];
+      label((WAVE.grismName ? WAVE.grismName + "  ·  " : "") + "λ (nm)", off(e1o, OFF - 2), "rgba(255,210,122,0.95)");
+
+      // Central wavelength (target) marker on the ruler.
+      var cpt = off(at(CENTRAL_LAMBDA), OFF);
+      ctx.beginPath();
+      ctx.arc(cpt[0], cpt[1], 3.5, 0, 2 * Math.PI);
+      ctx.fillStyle = "#ffd27a"; ctx.fill();
+      ctx.lineWidth = 1; ctx.strokeStyle = "rgba(0,0,0,0.8)"; ctx.stroke();
+
+      // Cursor wavelength marker.
+      if (hoverLam !== null) {
+        var h = at(hoverLam), h1 = off(h, OFF - 5), h2 = off(h, OFF + 12);
+        stroke(function () { ctx.moveTo(h1[0], h1[1]); ctx.lineTo(h2[0], h2[1]); }, 4, "rgba(0,0,0,0.7)");
+        stroke(function () { ctx.moveTo(h1[0], h1[1]); ctx.lineTo(h2[0], h2[1]); }, 2, "#ffd27a");
+      }
+    }
+
+    if (num("mix") !== null) alphaInput.value = Math.min(100, Math.max(0, num("mix")));
+    uiT = goal();
+    syncSpec();
+    apply();
+  }).catch(function (e) {
+    showMsg("Aladin Lite could not start: " + (e && e.message ? e.message : e) +
+            "<br>The viewer needs a browser with WebGL2.");
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+creator_did          = ivo://euclid.local/P/dino_hips_targets/spectral
+obs_title            = Euclid NISP slitless spectral composite
+obs_description      = Euclid NISP slitless spectral composite; field 0.87 deg centred on RA=150.172565 Dec=2.368036; spectral images at 11494.6 A
+dataproduct_type     = image
+hips_version         = 1.4
+hips_builder         = dinosaur_hips.py
+hips_release_date    = 2026-12-03T16:41Z
+hips_status          = private master unclonable
+hips_tile_format     = png
+hips_tile_width      = 512
+hips_order           = 12
+hips_order_min       = 3
+hips_frame           = equatorial
+hips_pixel_scale     = 2.79581e-05
+hips_initial_ra      = 150.172565
+hips_initial_dec     = 2.368036
+hips_initial_fov     = 0.87

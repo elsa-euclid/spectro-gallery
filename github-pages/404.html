@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectroscopic Gallery has moved</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://spectro.elsa-euclid.workers.dev/">
+<!-- Fallback without JavaScript (drops any ?target=... settings). -->
+<meta http-equiv="refresh" content="2; url=https://spectro.elsa-euclid.workers.dev/">
+<script>
+  // Forward to the new address, keeping the path, the view settings (?target=, &zoom=, ...)
+  // and any #fragment. On github.io the first path segment is the repository name.
+  (function () {
+    var NEW = "https://spectro.elsa-euclid.workers.dev";
+    if (location.origin === NEW) return;   // already on the new site (no loop)
+    var path = location.pathname;
+    if (/\.github\.io$/.test(location.hostname)) path = path.replace(/^\/[^\/]+/, "");
+    path = path.replace(/\/index\.html$/, "/");
+    if (path === "") path = "/";
+    location.replace(NEW + path + location.search + location.hash);
+  })();
+</script>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    background: #0d0f14; color: #e8eaf0;
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  a { color: #8cbcff; }
+</style>
+</head>
+<body>
+  <main>
+    <h1 style="font-size:22px;margin:0 0 8px">The Spectroscopic Gallery has moved</h1>
+    <p>Taking you to <a id="go" href="https://spectro.elsa-euclid.workers.dev/">spectro.elsa-euclid.workers.dev</a>…</p>
+  </main>
+</body>
+</html>

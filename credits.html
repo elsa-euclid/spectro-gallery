@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Credits, privacy and accessibility — Spectroscopic Gallery</title>
+<meta name="description" content="Credits, funding acknowledgement, privacy notice, accessibility statement and legal notice for the Spectroscopic Gallery.">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --panel-bg: #05060a;
+    --border: #2a2f3a;
+    --text: #e8eaf0;
+    --muted: #a9b1bf;
+    --accent: #8cbcff;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .skip { position: absolute; left: -9999px; top: 8px; background: var(--panel-bg); padding: 6px 10px; border: 1px solid var(--accent); }
+  .skip:focus { left: 8px; z-index: 10; }
+  header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 10px 16px; background: var(--panel-bg); border-bottom: 1px solid var(--border);
+  }
+  header img { height: 34px; width: auto; display: block; }
+  header .site { font-weight: 600; font-size: 15px; color: var(--text); text-decoration: none; }
+  header .back { margin-left: auto; font-size: 14px; }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 18px 48px; }
+  h1 { font-size: 26px; margin: 8px 0 4px; }
+  h2 { font-size: 20px; margin: 36px 0 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+  h3 { font-size: 16px; margin: 20px 0 4px; }
+  p, li { color: var(--text); }
+  .muted { color: var(--muted); font-size: 14px; }
+  nav.toc ul { padding-left: 20px; margin: 8px 0; }
+  .eu {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 14px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-bg);
+  }
+  .eu svg { flex: 0 0 auto; }
+  .todo { background: #3a2f10; color: #ffd27a; padding: 0 4px; border-radius: 3px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  kbd {
+    font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #1a1f29;
+  }
+  cite { font-style: normal; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a href="https://elsa-euclid.github.io/" rel="noopener noreferrer"><img src="Elsa-BW-Transparent-reverse.png" alt="ELSA project website"></a>
+  <a class="site" href="./">Spectroscopic Gallery</a>
+  <a class="back" href="./">← Back to the viewer</a>
+</header>
+
+<main id="main">
+  <h1>Credits, privacy and accessibility</h1>
+  <p class="muted">Last updated: 3 December 2026</p>
+
+  <nav class="toc" aria-label="On this page">
+    <ul>
+      <li><a href="#credits">Credits</a></li>
+      <li><a href="#funding">Funding</a></li>
+      <li><a href="#privacy">Privacy notice</a></li>
+      <li><a href="#accessibility">Accessibility statement</a></li>
+      <li><a href="#legal">Legal notice</a></li>
+    </ul>
+  </nav>
+
+  <h2 id="credits">Credits</h2>
+
+  <h3>Images and spectra</h3>
+  <p>Euclid direct images (VIS and NISP) and NISP slitless spectra:
+    <strong>ESA/Euclid/Euclid Consortium/NASA, image processing by B.R. Granett</strong>.
+    Colour composites, continuum subtraction, wavelength calibration of the display
+    and the HiPS tiles were prepared by the ELSA project.</p>
+
+  <h3>Software</h3>
+  <ul>
+    <li><a href="https://aladin.cds.unistra.fr/AladinLite/" rel="noopener noreferrer">Aladin Lite</a> v3.9.3,
+      developed by the Centre de Données astronomiques de Strasbourg (CDS), Université de Strasbourg/CNRS,
+      distributed under the GNU LGPL v3 (<a href="lib/ALADIN-LICENSE-LGPL3.txt">licence</a>).
+      <span class="muted">Boch &amp; Fernique 2014, ASP Conf. Ser. 485, 277; Baumann et al. 2022, ASP Conf. Ser. 532, 7.</span></li>
+    <li>Images are served in the IVOA <a href="https://www.ivoa.net/documents/HiPS/" rel="noopener noreferrer">HiPS</a>
+      (Hierarchical Progressive Surveys) format.
+      <span class="muted">Fernique et al. 2015, A&amp;A 578, A114.</span></li>
+    <li>The “ESASky” links open the coordinates in
+      <a href="https://sky.esa.int/" rel="noopener noreferrer">ESASky</a>, operated by the European Space Agency.</li>
+  </ul>
+
+  <h3>Viewer</h3>
+  <p>The Spectroscopic Gallery viewer was developed within the
+    <a href="https://elsa-euclid.github.io/" rel="noopener noreferrer">ELSA project</a>
+    (Euclid Legacy Science Advanced analysis tools).</p>
+
+  <h2 id="funding">Funding</h2>
+  <div class="eu" role="group" aria-label="Funding acknowledgement">
+    <!-- European Union emblem (12 gold stars on blue), drawn to the official geometry. -->
+    <svg width="96" height="64" viewBox="0 0 810 540" role="img" aria-label="Flag of the European Union">
+      <rect width="810" height="540" fill="#003399"/>
+      <g fill="#FFCC00">
+        <polygon points="405.0,60.0 411.7,80.7 433.5,80.7 415.9,93.5 422.6,114.3 405.0,101.5 387.4,114.3 394.1,93.5 376.5,80.7 398.3,80.7"/>
+        <polygon points="495.0,84.1 501.7,104.8 523.5,104.8 505.9,117.7 512.6,138.4 495.0,125.6 477.4,138.4 484.1,117.7 466.5,104.8 488.3,104.8"/>
+        <polygon points="560.9,150.0 567.6,170.7 589.4,170.7 571.8,183.5 578.5,204.3 560.9,191.5 543.3,204.3 550.0,183.5 532.4,170.7 554.1,170.7"/>
+        <polygon points="585.0,240.0 591.7,260.7 613.5,260.7 595.9,273.5 602.6,294.3 585.0,281.5 567.4,294.3 574.1,273.5 556.5,260.7 578.3,260.7"/>
+        <polygon points="560.9,330.0 567.6,350.7 589.4,350.7 571.8,363.5 578.5,384.3 560.9,371.5 543.3,384.3 550.0,363.5 532.4,350.7 554.1,350.7"/>
+        <polygon points="495.0,395.9 501.7,416.6 523.5,416.6 505.9,429.4 512.6,450.2 495.0,437.3 477.4,450.2 484.1,429.4 466.5,416.6 488.3,416.6"/>
+        <polygon points="405.0,420.0 411.7,440.7 433.5,440.7 415.9,453.5 422.6,474.3 405.0,461.5 387.4,474.3 394.1,453.5 376.5,440.7 398.3,440.7"/>
+        <polygon points="315.0,395.9 321.7,416.6 343.5,416.6 325.9,429.4 332.6,450.2 315.0,437.3 297.4,450.2 304.1,429.4 286.5,416.6 308.3,416.6"/>
+        <polygon points="249.1,330.0 255.9,350.7 277.6,350.7 260.0,363.5 266.7,384.3 249.1,371.5 231.5,384.3 238.2,363.5 220.6,350.7 242.4,350.7"/>
+        <polygon points="225.0,240.0 231.7,260.7 253.5,260.7 235.9,273.5 242.6,294.3 225.0,281.5 207.4,294.3 214.1,273.5 196.5,260.7 218.3,260.7"/>
+        <polygon points="249.1,150.0 255.9,170.7 277.6,170.7 260.0,183.5 266.7,204.3 249.1,191.5 231.5,204.3 238.2,183.5 220.6,170.7 242.4,170.7"/>
+        <polygon points="315.0,84.1 321.7,104.8 343.5,104.8 325.9,117.7 332.6,138.4 315.0,125.6 297.4,138.4 304.1,117.7 286.5,104.8 308.3,104.8"/>
+      </g>
+    </svg>
+    <div>
+      <strong>Funded by the European Union</strong><br>
+      ELSA: Euclid Legacy Science Advanced analysis tools is funded by the European Union
+      under grant agreement no. 101135203, and by Innovate UK grant 10093177.
+    </div>
+  </div>
+  <p class="muted">Views and opinions expressed are however those of the author(s) only and do not necessarily
+    reflect those of the European Union or the European Research Executive Agency (REA).
+    Neither the European Union nor the granting authority can be held responsible for them.</p>
+
+  <h2 id="privacy">Privacy notice</h2>
+  <p>This website is a static page. It does not use cookies, does not store anything in your browser,
+    does not use analytics or tracking, and does not ask for or collect any personal data.</p>
+  <ul>
+    <li><strong>Images and tiles</strong> are loaded from the same website as this page. The viewer does not
+      contact any other server: the usage logging built into Aladin Lite is switched off.</li>
+    <li><strong>Hosting.</strong> Like any web server, the hosting provider receives technical data needed to
+      deliver the pages, such as your IP address, browser type and the time of the request, and may keep it in
+      server logs for security purposes. This site is hosted on Cloudflare (Cloudflare, Inc., Workers static assets), which
+      delivers it through Cloudflare’s network; see the
+      <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener noreferrer">Cloudflare Privacy Policy</a>.
+      Cloudflare’s optional web analytics are not enabled. The site operator has no access to these logs.</li>
+    <li><strong>Links</strong> to other websites (ESASky, the ELSA website, CDS, ESA) are only followed if you
+      click them; those sites have their own privacy policies.</li>
+    <li><strong>The address bar</strong> records the current view (target, wavelength, zoom) so it can be shared
+      as a link. This stays in your browser unless you share the link.</li>
+  </ul>
+  <p>Questions about this notice: see the contact in the <a href="#legal">legal notice</a>. Under the General Data
+    Protection Regulation (EU) 2016/679 you also have the right to lodge a complaint with a data protection
+    supervisory authority.</p>
+
+  <h2 id="accessibility">Accessibility statement</h2>
+  <p>We want the Spectroscopic Gallery to be usable by as many people as possible, following
+    Directive (EU) 2016/2102 and the harmonised standard EN 301 549 (WCAG 2.1 level AA).</p>
+
+  <h3>Compliance status</h3>
+  <p>This website is <strong>partially compliant</strong> with WCAG 2.1 level AA, because of the
+    non-accessible content listed below.</p>
+
+  <h3>Non-accessible content</h3>
+  <ul>
+    <li>The sky images and spectra are visual content in an interactive viewer; they have no text equivalent.
+      For each target the menu gives its name, a description, the redshift and the wavelength shown,
+      and these are announced to screen readers when a target is selected.</li>
+    <li>Exact positions on the image (coordinates, wavelength under the pointer, the wavelength ruler)
+      need a mouse, touch or trackpad. Coordinates of the target are always listed in the address bar.</li>
+    <li>The colour composites follow the scientific data (blue to red for increasing wavelength); colour is
+      not the only way information is given, as the ruler and readout give wavelengths as numbers.</li>
+  </ul>
+
+  <h3>Keyboard use</h3>
+  <table>
+    <thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead>
+    <tbody>
+      <tr><td><kbd>Tab</kbd></td><td>Move between the controls (target menu, lock, slider, menus). Click on the image, or tab to it, to use the keys below.</td></tr>
+      <tr><td><kbd>+</kbd> / <kbd>−</kbd></td><td>Zoom in / out</td></tr>
+      <tr><td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd></td><td>Pan (when the target is unlocked)</td></tr>
+      <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Shift the spectrum by 1 nm (with <kbd>Shift</kbd>: 10 nm)</td></tr>
+      <tr><td><kbd>L</kbd></td><td>Lock / unlock the target</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Close menus and the coordinate box</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Animations are skipped if your system asks for reduced motion.</p>
+
+  <h3>Preparation of this statement</h3>
+  <p>This statement was prepared on 3 December 2026 by self-assessment.</p>
+
+  <h3>Feedback and contact</h3>
+  <p>If you find a barrier to using this site, or need any of its content in another form, please tell us
+    using the contact in the <a href="#legal">legal notice</a>. We aim to reply within 30 days.</p>
+
+  <h3>Enforcement</h3>
+  <p>If you are not satisfied with our reply, you can contact the body responsible for enforcing the
+    Web Accessibility Directive in your country; in Italy, the Agenzia per l’Italia Digitale
+    (<a href="https://www.agid.gov.it/" rel="noopener noreferrer">AgID</a>).</p>
+
+  <h2 id="legal">Legal notice</h2>
+  <p>Website operated within the ELSA project.</p>
+  <p><strong>Responsible:</strong> <span class="todo">[name, institution, postal address]</span><br>
+     <strong>Contact:</strong> <span class="todo">[e-mail address]</span></p>
+  <p class="muted">Images: ESA/Euclid/Euclid Consortium/NASA, image processing by B.R. Granett. The viewer code is released under the
+    <a href="https://github.com/elsa-euclid/spectro-gallery/blob/main/LICENSE" rel="noopener noreferrer">MIT License</a>; Aladin Lite keeps its own licence (GNU LGPL v3).</p>
+</main>
+
+</body>
+</html>

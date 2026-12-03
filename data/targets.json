@@ -1,0 +1,68 @@
+{
+  "_comment": "Targets for the viewer (index.html). 'name' is the id (thumbnail file data/thumbs/<name>.jpg); 'title' is shown in the menu, 'kind' under it. ra/dec in degrees (ICRS). The viewer centres the spectrum on wavelength_nm if given, otherwise on the rest wavelength of 'line' redshifted by z. Lines (vacuum): Halpha, Hbeta, Hgamma, OIII5007, OIII4959, OII3727, NII6584, SII6716, SII6731, HeI10830, PaBeta, PaGamma. Thumbnails: run tools/make_target_thumbnails.py (writes data/thumbs/<name>.jpg), or set 'thumbnail' to an image path. Mark one target with \"default\": true.",
+  "targets": [
+    {
+      "name": "dualagn",
+      "title": "Twin Hearts",
+      "kind": "dual AGN",
+      "ra": 150.278656,
+      "dec": 1.970957,
+      "z": 0.528,
+      "line": "Halpha"
+    },
+    {
+      "name": "spiral",
+      "title": "Spiral Lantern",
+      "kind": "spiral galaxy",
+      "ra": 149.902457,
+      "dec": 2.113313,
+      "z": 0.536,
+      "line": "Halpha"
+    },
+    {
+      "name": "edgeon",
+      "title": "Knife's Edge",
+      "kind": "edge-on disc",
+      "ra": 150.247171,
+      "dec": 2.379908,
+      "z": 0.6959,
+      "line": "Halpha"
+    },
+    {
+      "name": "clumpy_ring",
+      "title": "Ring of Pearls",
+      "kind": "clumpy ring",
+      "ra": 149.983264,
+      "dec": 2.479722,
+      "z": 0.7043,
+      "line": "Halpha"
+    },
+    {
+      "name": "dinosaur",
+      "title": "The Dinosaur",
+      "kind": "dinosaur galaxy",
+      "ra": 150.09382,
+      "dec": 2.503955,
+      "z": 0.751,
+      "line": "Halpha",
+      "default": true
+    },
+    {
+      "name": "tidal_chain",
+      "title": "Tidal Procession",
+      "kind": "tidal chain",
+      "ra": 150.048274,
+      "dec": 2.591703,
+      "z": 0.80064,
+      "line": "Halpha"
+    },
+    {
+      "name": "S-lunga",
+      "title": "Serpent",
+      "ra": 150.033593,
+      "dec": 2.765255,
+      "thumb_size_arcsec": 45
+    }
+  ],
+  "thumbs_version": "20261203141452"
+}

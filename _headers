@@ -1,0 +1,26 @@
+# Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/)
+# Rules for overlapping paths combine, so each Cache-Control is set by exactly one rule.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# HiPS tiles: cache for a day in browsers, revalidate in the background for a week.
+# (Regenerated tiles reach everyone within a day.) CORS lets other HiPS clients use them.
+/hips/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+  Access-Control-Allow-Origin: *
+
+# Versioned library file: never changes under this name.
+/lib/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Thumbnails are requested as ...jpg?v=<thumbs_version>, so they can be cached for long.
+/data/thumbs/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Small data files that change: always revalidate.
+/data/targets.json
+  Cache-Control: no-cache
+/data/wavelength_model.json
+  Cache-Control: no-cache
