@@ -99,30 +99,31 @@ The address bar is kept up to date, so any view can be shared as a link.
 | `ruler=0`, `cross=0`, `scalebar=0` | hide the wavelength ruler / cross-hair / angular scale |
 | `hips=` | load the tiles from another folder or server |
 
-## Publishing on Cloudflare
+## Publishing
 
-The site is served by Cloudflare as a Worker with static assets:
-**https://spectro.elsa-euclid.workers.dev**
+The gallery is published at two addresses, from the same files:
 
-Cloudflare serves static files without request limits, which suits HiPS
-(every pan or zoom loads dozens of tiles). Every push to `main` redeploys
-the site from this repository.
+| address | page from | tiles from |
+|---|---|---|
+| https://spectro.elsa-euclid.workers.dev | Cloudflare | Cloudflare (`hips/`) |
+| https://elsa-euclid.github.io/spectro-gallery/ | GitHub Pages | Cloudflare |
 
-- The repository root is published as it is. `_headers` sets caching (tiles
-  for a day, the library and versioned thumbnails for a year, `targets.json`
-  always revalidated) and is applied by Cloudflare, not served.
-- `tools/cloudflare-build.sh` can build a `dist/` folder with only the website,
-  if the deploy is ever switched to publish `dist/` instead of the root.
-- Leave Cloudflare Web Analytics switched off (project → Metrics), or update
-  the privacy notice in `credits.html` if you turn it on.
-- Free-plan limits: 20,000 files per deployment and 25 MiB per file
-  (currently about 2,100 files, largest under 1 MB). If the tiles outgrow that,
-  serve them from Cloudflare R2 and point the viewer at them with
-  `?hips=https://…/`.
-
-The old GitHub Pages address (https://elsa-euclid.github.io/spectro-gallery/)
-now only forwards visitors there, keeping any `?target=…` settings and paths:
-`.github/workflows/pages.yml` publishes just the small `github-pages/` folder.
+- **Cloudflare** (a Worker with static assets) redeploys the whole repository
+  on every push to `main`. `_headers` sets caching (tiles for a day, the library
+  and versioned thumbnails for a year, `targets.json` always revalidated) and
+  sends `Access-Control-Allow-Origin: *` for `/hips/*`, which lets the GitHub
+  copy (and other HiPS clients) load the tiles.
+- **GitHub Pages**: `.github/workflows/pages.yml` publishes everything except
+  `hips/` (pages, `lib/`, `data/`, logo, licence) when those files change.
+  Settings → Pages → Source must be **GitHub Actions**.
+- **Tile location**: `TILE_SERVER` near the top of the script in `index.html`.
+  The page uses its local `hips/` folder on the tile server's own site and on
+  `localhost`, and `TILE_SERVER` everywhere else. `?hips=…` overrides both.
+- **Moving the tiles to bucket storage** (e.g. Cloudflare R2): upload `hips/`,
+  allow cross-origin GET in the bucket's CORS settings, set `TILE_SERVER` to the
+  bucket's public URL, and remove `hips/` from the repository.
+- Leave Cloudflare Web Analytics switched off, or update the privacy notice in
+  `credits.html`. Cloudflare free-plan limits: 20,000 files and 25 MiB per file.
 
 ## License
 

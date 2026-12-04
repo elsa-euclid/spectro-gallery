@@ -289,7 +289,15 @@
   // HiPS root: a folder containing one sub-folder per product (each with its
   // own "properties" file and Norder*/ tiles). Override with ?hips=<url>.
   var params = new URLSearchParams(location.search);
-  var HIPS_ROOT = params.get("hips") || "hips/";
+  // Where the HiPS tiles live. The page is published on GitHub Pages (without
+  // tiles) and on Cloudflare (with tiles); everywhere except the tile server's own
+  // site and local testing, tiles are loaded from TILE_SERVER, which must send an
+  // Access-Control-Allow-Origin header. To move the tiles to bucket storage
+  // (e.g. Cloudflare R2), change this one line.
+  var TILE_SERVER = "https://spectro.elsa-euclid.workers.dev/hips/";
+  var LOCAL_TILES = new URL(TILE_SERVER).origin === location.origin ||
+    /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  var HIPS_ROOT = params.get("hips") || (LOCAL_TILES ? "hips/" : TILE_SERVER);
 
   var CONFIG = {
     ra: 150.093821,

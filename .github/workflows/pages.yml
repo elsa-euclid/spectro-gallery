@@ -1,5 +1,7 @@
-# GitHub Pages now only forwards visitors to the site on Cloudflare
-# (https://spectro.elsa-euclid.workers.dev); it publishes the small github-pages/ folder.
+# Publish the viewer on GitHub Pages (https://elsa-euclid.github.io/spectro-gallery/)
+# WITHOUT the HiPS tiles: on github.io the page loads the tiles from the Cloudflare
+# site (https://spectro.elsa-euclid.workers.dev/hips/), so GitHub only serves a few
+# small files per visit. Cloudflare publishes the full site (with tiles) separately.
 # In the repository settings: Pages -> Build and deployment -> Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 
@@ -7,7 +9,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "github-pages/**"
+      - "index.html"
+      - "credits.html"
+      - "Elsa-BW-Transparent-reverse.png"
+      - "LICENSE"
+      - "lib/**"
+      - "data/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -27,13 +34,21 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      # Only the forwarding page is needed, not the (large) tile folders.
+      # Skip the large hips/ folder (root files are always included).
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: github-pages
+          sparse-checkout: |
+            lib
+            data
+      - name: Assemble the site (no tiles)
+        run: |
+          mkdir -p _site
+          cp index.html credits.html Elsa-BW-Transparent-reverse.png LICENSE _site/
+          cp -R lib data _site/
+          echo "Site: $(find _site -type f | wc -l) files, $(du -sh _site | cut -f1)"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: github-pages
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
